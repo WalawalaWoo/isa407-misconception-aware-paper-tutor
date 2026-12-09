@@ -13,5 +13,6 @@ Before individual submission:
 
 1. replace the generic group author line with the student's details if required;
 2. add an accurate individual contribution statement;
-3. update the report if the two reviewers complete human annotation;
+3. recompile, because the manual-review section changed after the last build
+   (the two reviewers are done: success kappa -0.20, unsupported-claim kappa 0.43);
 4. verify that every claim in the report can be explained during the defence.
