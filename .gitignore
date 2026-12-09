@@ -28,5 +28,11 @@ presentation/archive/
 report/output/previews/
 report/output/*.log
 
+# Local page-render workspaces used to proof-read the generated PDFs.
+report/output/_en_pages/
+report/output/_zh_pages/
+report/output/_report_preview.html
+report/output/_zh_render.pdf
+
 # Local submission archive generated from a tested commit.
 submission/
