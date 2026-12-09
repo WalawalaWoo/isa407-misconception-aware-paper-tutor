@@ -231,7 +231,7 @@ Secondary metric:
 2. Compare paired binary outcomes with McNemar tests.
 3. Compare neutral and confident versions of matched misconception questions with a paired test.
 4. Compute effect sizes such as risk difference.
-5. Have at least two annotators label a subset of citation-support decisions and report Cohen's kappa.
+5. Have at least two annotators label a subset of citation-support decisions and report Cohen's kappa. (Done for the 12-case S3 sample: success kappa -0.20, unsupported-claim kappa 0.43; see `data/manual_review/AGREEMENT_ANALYSIS.md`.)
 6. Do not report only p-values; report both effect direction and magnitude.
 
 ## Baseline reproduction boundaries

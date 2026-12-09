@@ -68,7 +68,9 @@ add unsupported claims or fail to abstain.
 
 ## Slide 10: Limitations and Next Steps
 
-- independent human review;
+- two-reviewer manual review completed: success kappa -0.20, unsupported-claim kappa
+  0.43, so the rubric still needs refinement;
+- adjudicate the six disputed cases;
 - table-aware retrieval;
 - multiple seeds and generators;
 - larger held-out benchmark.

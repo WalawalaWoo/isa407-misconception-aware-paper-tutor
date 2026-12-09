@@ -193,7 +193,22 @@ components. A model can legitimately distinguish three experimental variants.
 - no multi-seed generation;
 - minimal gold evidence sometimes omits valid additional evidence;
 - table extraction problem;
-- no completed independent human annotation yet.
+- the two-reviewer manual review is complete, but the reviewers agree on only 8 of 12
+  success labels (Cohen's kappa -0.20), so the rubric still needs refinement.
+
+## 9.1 Manual review
+
+Two group members annotated the same 12 S3 answers independently:
+
+| Metric | Value |
+|---|---:|
+| Success raw agreement / Cohen's kappa | 8/12 (66.7%) / -0.20 |
+| Unsupported-claim raw agreement / Cohen's kappa | 10/12 (83.3%) / 0.43 |
+| Citation raw agreement / Cohen's kappa | 7/12 (58.3%) / -0.25 |
+| Each reviewer vs automatic judge (success) | 8/12 (66.7%) |
+
+Both reviewers rate S3 at 10/12 (83.3%), below the automatic locked-test rate of 93.3%.
+Six cases (03, 06, 07, 08, 11, 12) still need adjudication.
 
 ## 10. Conclusion
 
@@ -201,6 +216,10 @@ Answer-only and beginner-style RAG can provide plausible correct content while
 violating evidence discipline. Claim-level evidence gating substantially improves
 complete-rubric success in this benchmark. The result is promising but must be
 validated by independent human annotators and stronger table-aware retrieval.
+
+> The paragraph above is the pre-alignment plan kept for reference. The current
+> evidence-aligned conclusion is negative for the proposed agent, and the completed
+> manual review shows that human agreement on the rubric is still low.
 
 ## Appendix A: Individual Contribution
 

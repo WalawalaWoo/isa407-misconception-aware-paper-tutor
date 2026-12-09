@@ -250,6 +250,25 @@ error more likely. Earlier runs additionally accepted truncated responses when t
 reported a length limit. We archived the pre-fix run and enforced complete responses
 before producing the current outputs.
 
+\section{Manual Review}
+
+Two group members independently annotated the same 12 S3 answers, judging complete
+success, citation support and unsupported substantive claims. An earlier kappa of 1.0
+had been computed from placeholder second-reviewer rows and is withdrawn. With the
+real second set of labels, raw agreement on success is 8 of 12 (66.7\%) and Cohen's
+kappa is $-0.20$; for unsupported claims, raw agreement is 10 of 12 (83.3\%) and kappa
+is $0.43$. Each reviewer agrees with the automatic judge on 8 of 12 success labels
+(66.7\%), but on different cases: reviewer 1 disagrees on cases 03, 06, 07 and 11,
+reviewer 2 on cases 07, 08, 11 and 12. Both reviewers obtain a success rate of 10 of
+12 (83.3\%), below the automatic S3 locked-test rate of 93.3\%.
+
+The disagreement is bidirectional and concentrates on cases where partial credit,
+unsupported-claim thresholds and numeric precision are not operationalised in the
+rubric. The manual review therefore does not validate the automatic judge; it shows
+that the rubric must be specified more precisely before the absolute scores can be
+interpreted, and it identifies six cases for adjudication. See
+\texttt{data/manual\_review/AGREEMENT\_ANALYSIS.md}.
+
 \section{Discussion and Limitations}
 
 The main result is negative for the proposed method: in this controlled comparison,
@@ -261,11 +280,11 @@ The retriever is TF-IDF rather than a modern dense or graph retriever. The gener
 judge share a model family, creating possible self-preference or rubric-interpretation
 bias. Gold evidence is minimal and can omit other passages that also support an answer.
 
-Human validation is incomplete at the time of this draft. Two group members should
-independently review the 12-case sample for complete success, citation support, and
-unsupported claims. Agreement should be reported with Cohen's kappa. A second study
-should use an independent judge, multiple generations, larger held-out data, and
-table-aware parsing.
+The manual review is complete, but the two human reviewers agree on only 8 of 12
+success labels, so the absolute success rates remain rubric-dependent and the
+automatic judge is not yet validated against human judgement. A second study should
+use an independent judge, multiple generations, larger held-out data, and table-aware
+parsing.
 
 \section{Conclusion}
 
@@ -274,9 +293,9 @@ agent perform similarly on this small benchmark. Standard RAG is one question be
 than the proposed agent. The study therefore does not support the original claim that
 claim-level gating is necessary for complete-rubric success. It does show that evaluator
 evidence alignment is a first-order experimental requirement for comparing direct and
-multi-stage RAG systems. Independent human review remains necessary before interpreting
-the absolute scores.
-
+multi-stage RAG systems. The two-reviewer manual review confirms that the absolute
+scores stay rubric-dependent, because the reviewers agreed on only 8 of 12 success
+labels; a rubric-aligned second review round is required before interpreting them.
 \section*{Reproducibility}
 
 The project repository contains benchmark JSONL, processed page and chunk files,

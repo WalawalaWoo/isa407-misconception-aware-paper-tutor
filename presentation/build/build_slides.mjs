@@ -1487,9 +1487,9 @@ function styleChart(chart, { title, fontSize = 12.5 } = {}) {
   addBodyFrame(slide, {
     kicker: "NEXT STEPS",
     title: "The main finding is an evaluation lesson",
-    subtitle: "Evidence alignment overturned the original result; human review remains open",
+    subtitle: "Evidence alignment overturned the original result; the two-reviewer check exposed a weak rubric",
     page: 11,
-    source: "Source: RESULTS.md and ANNOTATION_GUIDE.md; annotation state checked before the presentation build.",
+    source: "Source: RESULTS.md, data/manual_review/AGREEMENT_ANALYSIS.md and s3_agreement.json.",
   });
 
   const actions = [
@@ -1505,8 +1505,8 @@ function styleChart(chart, { title, fontSize = 12.5 } = {}) {
     },
     {
       number: "03",
-      title: "Independent review",
-      text: "Complete two-reviewer annotation and repeat the study with a separate judge model.",
+      title: "Fix the rubric",
+      text: "Adjudicate the six disputed cases, then repeat the study with a separate judge model and a larger sample.",
     },
   ];
 
@@ -1573,9 +1573,10 @@ function styleChart(chart, { title, fontSize = 12.5 } = {}) {
     [
       "Close on the methodological lesson. The corrected result does not support a claim-level gating advantage.",
       "Explain that the strongest contribution is the evidence audit and the negative result, not a favorable score for S3.",
-      "The next experiment must use a new holdout, independent human annotation and a separate judge model.",
+      "Both reviewers independently annotated the same 12 cases. Success agreement is 8 of 12 with Cohen's kappa -0.20, and unsupported-claim agreement is 10 of 12 with kappa 0.43.",
+      "Each reviewer matched the automatic judge on 8 of 12, so the judge is not yet validated. The next experiment must fix the rubric, use a new holdout and a separate judge model.",
     ],
-    ["RESULTS.md and ANNOTATION_GUIDE.md."],
+    ["RESULTS.md, data/manual_review/AGREEMENT_ANALYSIS.md and s3_agreement.json."],
   );
 }
 

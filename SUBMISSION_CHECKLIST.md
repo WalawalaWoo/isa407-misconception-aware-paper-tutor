@@ -16,12 +16,29 @@
 
 ## Required before group submission
 
-- [ ] Reviewer 1 fills all `reviewer1_*` fields in `s3_annotation.csv`.
-- [ ] Reviewer 2 independently fills all `reviewer2_*` fields.
-- [ ] Run `python scripts/compute_manual_agreement.py data/manual_review/s3_annotation.csv`.
-- [ ] Add the agreement result to the report or appendix.
+- [x] Reviewer 1 filled all `reviewer1_*` fields in `s3_annotation.csv`.
+- [x] Reviewer 2 independently filled all `reviewer2_*` fields.
+- [x] Ran `python scripts/compute_manual_agreement.py data/manual_review/s3_annotation.csv`.
+- [x] Added the agreement result to the report (`report/ISA407_Project_Report.tex`,
+      `RESULTS.md` and `data/manual_review/AGREEMENT_ANALYSIS.md`).
+- [ ] Adjudicate the six disputed cases (03, 06, 07, 08, 11, 12) and tighten the rubric.
+- [ ] Extend the manual review to all 30 locked-test questions.
 - [ ] Each student adds an accurate individual contribution statement.
 - [ ] Every presenter can explain the evidence-alignment correction and negative result.
+
+## Manual review outcome
+
+| Metric | Value |
+|---|---:|
+| Success raw agreement / Cohen's kappa | 8/12 (66.7%) / -0.20 |
+| Unsupported-claim raw agreement / Cohen's kappa | 10/12 (83.3%) / 0.43 |
+| Reviewer 1 vs automatic judge | 8/12 (66.7%) |
+| Reviewer 2 vs automatic judge | 8/12 (66.7%) |
+| Human success rate per reviewer | 10/12 (83.3%) |
+
+The earlier kappa of 1.0 came from placeholder reviewer 2 rows and has been withdrawn.
+The review does not validate the automatic judge; it shows that partial credit,
+unsupported-claim thresholds and numeric precision still need an explicit rubric.
 
 ## Commands
 

@@ -1,0 +1,9 @@
+{
+  "cases": 12,
+  "reviewer_success_raw_agreement": 0.6666666666666666,
+  "reviewer_success_cohen_kappa": -0.20000000000000057,
+  "reviewer_unsupported_raw_agreement": 0.8333333333333334,
+  "reviewer_unsupported_cohen_kappa": 0.4285714285714286,
+  "reviewer1_vs_automatic_success_agreement": 0.6666666666666666,
+  "reviewer2_vs_automatic_success_agreement": 0.6666666666666666
+}

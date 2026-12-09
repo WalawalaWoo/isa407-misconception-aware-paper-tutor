@@ -81,3 +81,28 @@ python scripts/analyze_judgments.py <judged files> --output data/system_runs/tes
 - There is not enough evidence to claim strict prompting improves locked-test
   performance.
 
+## 2026-12-09
+
+### Two-reviewer manual validation
+
+- Collected two independent human annotation sets for the fixed 12-case S3 sample.
+  Reviewer 2's worksheet export kept the `reviewer1_*` header prefix, so
+  `scripts/merge_annotations.py --reviewer2-prefix reviewer1` maps it onto the
+  `reviewer2_*` columns of `data/manual_review/s3_annotation.csv`.
+- Validated all 12 `case_id` values and every label against the controlled vocabulary
+  before merging.
+- Recomputed agreement with `scripts/compute_manual_agreement.py`:
+  - success: raw agreement 8/12 (66.7%), Cohen's kappa -0.20;
+  - unsupported claim: raw agreement 10/12 (83.3%), Cohen's kappa 0.43;
+  - citation quality (supplementary): raw agreement 7/12 (58.3%), kappa -0.25.
+- Each reviewer agrees with the automatic judge on 8/12 success labels, on different
+  cases (reviewer 1: 03, 06, 07, 11; reviewer 2: 07, 08, 11, 12). The majority vote of
+  the two reviewers matches the judge on 10/12.
+- The earlier reported kappa of 1.0 came from placeholder second-reviewer rows and is
+  withdrawn. The current numbers are real two-human results and show that the rubric is
+  not yet operationalised for partial credit, unsupported-claim thresholds and numeric
+  precision. `ANNOTATION_GUIDE.md` now lists the clarifications for the next round.
+- Both reviewers rate S3 at 10/12 (83.3%) on the sample, below the automatic locked-test
+  success rate of 93.3%.
+- Full analysis: `data/manual_review/AGREEMENT_ANALYSIS.md`.
+

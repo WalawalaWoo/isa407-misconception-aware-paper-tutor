@@ -68,6 +68,28 @@ S1-strict has no observed gain over S1. S2-strict repairs the single S2 developm
 failure, but the sample is too small for a strong conclusion. These variants were
 not run on the locked test and do not replace the primary results.
 
+### Manual review (12 S3 cases, two independent annotators)
+
+| Metric | Value |
+|---|---:|
+| Success raw agreement | 8/12 (66.7%) |
+| Success Cohen's kappa | **-0.20** |
+| Unsupported-claim raw agreement | 10/12 (83.3%) |
+| Unsupported-claim Cohen's kappa | 0.43 |
+| Citation raw agreement (supplementary) | 7/12 (58.3%) |
+| Citation Cohen's kappa (supplementary) | -0.25 |
+| Reviewer 1 vs automatic judge (success) | 8/12 (66.7%) |
+| Reviewer 2 vs automatic judge (success) | 8/12 (66.7%) |
+| Reviewer majority vs automatic judge (success) | 10/12 (83.3%) |
+| Human success rate per reviewer | 10/12 (83.3%) |
+
+Reviewer 1 disagrees with the automatic judge on cases 03, 06, 07 and 11; reviewer 2
+on cases 07, 08, 11 and 12. The disagreement is bidirectional: reviewers disagree on
+whether partial credit counts as success, whether an unsupported claim vetoes success,
+and how strictly numeric and table values must match. An earlier kappa of 1.0 in this
+project came from placeholder second-reviewer rows and is withdrawn. Full analysis:
+`data/manual_review/AGREEMENT_ANALYSIS.md`.
+
 ## Historical protocol before evidence alignment
 
 - Benchmark: 30 locked-test questions.
@@ -190,7 +212,10 @@ TF-IDF Top-5 on the 35 evidence-bearing questions:
 4. Table extraction can lose column alignment, as seen in the SETR Table 1 failure.
 5. One benchmark item has an ambiguous reference answer around SETR's ablation
    components.
-6. Human citation-support review is still incomplete.
+6. The two-reviewer manual review is complete, but the reviewers agree on only 8 of
+   12 success labels (Cohen's kappa -0.20), so the absolute success rates remain
+   rubric-dependent and the automatic judge is not yet validated against human
+   judgement. See `data/manual_review/AGREEMENT_ANALYSIS.md`.
 
 ## Primary machine-readable outputs
 

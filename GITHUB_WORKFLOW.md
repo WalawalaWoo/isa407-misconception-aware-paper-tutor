@@ -75,12 +75,15 @@ never be committed.
 
 1. Optionally add the three group members as collaborators if they need direct push access.
 2. Confirm everyone can clone and run `validate_benchmark.py`.
-3. Two reviewers independently fill `data/manual_review/s3_annotation.csv`.
-4. Run `scripts/compute_manual_agreement.py`.
+3. Two reviewers independently fill `data/manual_review/s3_annotation.csv` (done).
+4. Run `scripts/compute_manual_agreement.py` (done: success kappa -0.20,
+   unsupported-claim kappa 0.43).
 5. Commit the completed annotation and agreement summary.
-6. Write the individual report and slides.
-7. Make a final `submission` commit before the deadline.
-8. Export `group_name.zip` from the tested commit.
+6. Adjudicate the six disputed cases (03, 06, 07, 08, 11, 12) and tighten the rubric
+   in `ANNOTATION_GUIDE.md`.
+7. Write the individual report and slides.
+8. Make a final `submission` commit before the deadline.
+9. Export `group_name.zip` from the tested commit.
 
 ## Recommended branches
 
@@ -104,8 +107,9 @@ branch was pushed successfully, and repository visibility was changed to public.
 
 1. Group members can browse or clone the public repository without an invitation.
 2. Add the other three group members as collaborators only if they need direct push access.
-3. Complete the two-reviewer annotation independently.
-4. Commit annotation results and agreement output.
+3. Complete the two-reviewer annotation independently (done for the 12-case sample).
+4. Commit annotation results and agreement output (done locally; push when the branch
+   is reviewed).
 5. Add report and slides branches or folders.
 6. Tag the final tested commit before building `group_name.zip`.
 

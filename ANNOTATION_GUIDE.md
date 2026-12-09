@@ -72,3 +72,50 @@ The script reports:
 - raw agreement;
 - each reviewer's agreement with the automatic judge.
 
+If a worksheet export keeps the `reviewer1_*` header prefix for the second reviewer,
+merge it with:
+
+```bash
+python scripts/merge_annotations.py \
+  data/manual_review/reviewer1_annotations.csv \
+  data/manual_review/reviewer2_annotations.csv \
+  --reviewer2-prefix reviewer1 --force
+```
+
+## Rubric clarifications from the completed round
+
+The two completed annotation sets disagreed on four of twelve success labels, so the
+following rules were written down for the next round. They are the direct cause of the
+low agreement and should be applied before any further annotation.
+
+1. **Partial credit is not success.** `success = yes` requires the complete rubric to
+   be satisfied. Missing a required configuration detail (case 03) or a table value
+   (case 06) is `no`, even when the central fact is correct.
+2. **An unsupported substantive claim does not automatically veto success.** Record it
+   in `unsupported_claim`, then decide whether it changes the meaning of the answer.
+   In case 08 one reviewer still marked success and the other did not; the next round
+   must decide this explicitly.
+3. **Numeric and table answers must match exactly.** A correct number in the wrong
+   table column is `no`, with a note recording which value was expected.
+4. **Misconception questions need the counterexample, not only the rejection.** Merely
+   stating that the claim is too strong is not complete success (case 11). Success
+   requires the contradicting evidence, such as the TriviaQA degradation for FAIR-RAG
+   (case 12).
+5. **Extra correct detail is not an unsupported claim.** Additional accurate context
+   from the same evidence is allowed; only claims without evidence support count.
+
+## Measured agreement of the completed round
+
+| Metric | Value |
+|---|---:|
+| Success raw agreement | 8/12 (66.7%) |
+| Success Cohen's kappa | -0.20 |
+| Unsupported-claim raw agreement | 10/12 (83.3%) |
+| Unsupported-claim Cohen's kappa | 0.43 |
+| Citation raw agreement | 7/12 (58.3%) |
+| Citation Cohen's kappa | -0.25 |
+| Each reviewer vs automatic judge (success) | 8/12 (66.7%) |
+
+Both reviewers rate S3 at 10/12 (83.3%) on this sample, below the automatic locked-test
+rate of 93.3%. Full interpretation: `data/manual_review/AGREEMENT_ANALYSIS.md`.
+
