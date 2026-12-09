@@ -101,7 +101,10 @@ python scripts/analyze_judgments.py <judged files> --output data/system_runs/tes
 - The two-human results show that the rubric is not yet operationalised for partial
   credit, unsupported-claim thresholds and numeric precision. `ANNOTATION_GUIDE.md` now
   lists the clarifications for the next round.
-- Both reviewers rate S3 at 10/12 (83.3%) on the sample, below the automatic locked-test
-  success rate of 93.3%.
+- Both reviewers rate S3 at 10/12 (83.3%) on the sample. The automatic judge assigns the
+  same 10 successes to these same 12 items, so the aggregate counts agree exactly; the
+  disagreement is in the per-item labels rather than in the strictness of the rubric. The
+  12-case sample is not comparable with the 93.3% (28/30) S3 rate on the full locked-test
+  set.
 - Full analysis: `data/manual_review/AGREEMENT_ANALYSIS.md`.
 

@@ -174,8 +174,11 @@ The two-reviewer round is complete. Measured on the 12-case S3 sample:
 | Reviewer 1 vs automatic judge (success) | 8/12 (66.7%) |
 | Reviewer 2 vs automatic judge (success) | 8/12 (66.7%) |
 
-Both reviewers rate S3 at 10/12 (83.3%) on this sample, below the automatic locked-test
-rate of 93.3%. See `data/manual_review/AGREEMENT_ANALYSIS.md` for the case-level
+Both reviewers rate S3 at 10/12 (83.3%) on this sample, and the automatic judge assigns
+the same 10 successes to these same 12 items, so the aggregate counts agree exactly.
+The disagreement is in the per-item labels, not in the strictness of the rubric; the
+12-case sample is not comparable with the 93.3% (28/30) rate on the full locked-test
+set. See `data/manual_review/AGREEMENT_ANALYSIS.md` for the case-level
 analysis and `ANNOTATION_GUIDE.md` for the rubric clarifications that the round
 produced.
 

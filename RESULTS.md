@@ -82,6 +82,12 @@ not run on the locked test and do not replace the primary results.
 | Reviewer 2 vs automatic judge (success) | 8/12 (66.7%) |
 | Reviewer majority vs automatic judge (success) | 10/12 (83.3%) |
 | Human success rate per reviewer | 10/12 (83.3%) |
+| Automatic judge on the same 12 cases | 10/12 (83.3%) |
+
+The automatic judge assigns the same 10 successes to these same 12 items as both
+reviewers, so the aggregate counts agree exactly and the disagreement lies in the
+per-item labels. This 12-case sample is not comparable with the 93.3% (28/30) S3
+rate on the full locked-test set.
 
 Reviewer 1 disagrees with the automatic judge on cases 03, 06, 07 and 11; reviewer 2
 on cases 07, 08, 11 and 12. The disagreement is bidirectional: reviewers disagree on

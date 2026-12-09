@@ -14,7 +14,8 @@ One paragraph covering:
 - paper-reading agents often answer without checking student assumptions;
 - we build a page-grounded misconception-aware evidence-gated agent;
 - benchmark: five 2025 papers, 40 questions, 30 locked tests;
-- locked-test LLM-judge success: S3 93.3% versus S1 23.3% and S2 16.7%;
+- locked-test LLM-judge success before evidence alignment: S3 93.3% versus S1 23.3% and
+  S2 16.7%; after alignment S1 and S2 both reach 96.7% and S3 93.3%;
 - caveat: same-model judge and small test set require human validation.
 
 ## 2. Introduction
@@ -136,7 +137,7 @@ Insufficient:
 
 ## 7. Results
 
-### Main table
+### Main table (before evidence alignment, kept for reference)
 
 | System | Success | 95% CI | Correctness | Citation support | Unsupported claims |
 |---|---:|---:|---:|---:|---:|
@@ -145,10 +146,26 @@ Insufficient:
 | S2 | 16.7% | 3.3-33.3% | 0.935 | 0.450 | 80.0% |
 | S3 | 93.3% | 83.3-100% | 0.972 | 0.968 | 6.7% |
 
+### Main table (after evidence alignment, the reported result)
+
+| System | Success | 95% CI | Correctness | Citation support | Unsupported claims |
+|---|---:|---:|---:|---:|---:|
+| S0 | 33.3% | 16.7-50.0% | 0.410 | 0.618 | 3.3% |
+| S1 | 96.7% | 90.0-100.0% | 0.982 | 0.980 | 0.0% |
+| S2 | 96.7% | 90.0-100.0% | 0.987 | 0.983 | 0.0% |
+| S3 | 93.3% | 83.3-100.0% | 0.973 | 0.965 | 3.3% |
+
 ### Main comparison
 
-- S1 vs S3 risk difference: +70.0 percentage points, McNemar p = 9.54e-7;
-- S2 vs S3 risk difference: +76.7 percentage points, McNemar p = 2.38e-7.
+Before alignment:
+
+- S3 - S1 risk difference: +70.0 percentage points, McNemar p = 9.54e-7;
+- S3 - S2 risk difference: +76.7 percentage points, McNemar p = 2.38e-7.
+
+After alignment:
+
+- S3 - S1 risk difference: -3.3 percentage points, exact McNemar p = 1.0;
+- S3 - S2 risk difference: -3.3 percentage points, exact McNemar p = 1.0.
 
 ### Category results for S3
 
@@ -207,7 +224,10 @@ Two group members annotated the same 12 S3 answers independently:
 | Citation raw agreement / Cohen's kappa | 7/12 (58.3%) / -0.25 |
 | Each reviewer vs automatic judge (success) | 8/12 (66.7%) |
 
-Both reviewers rate S3 at 10/12 (83.3%), below the automatic locked-test rate of 93.3%.
+Both reviewers rate S3 at 10/12 (83.3%) on this sample, and the automatic judge assigns the
+same 10 successes to these same 12 items, so the aggregate counts agree exactly. The
+disagreement is in the per-item labels, not in the strictness of the rubric; the 12-case
+sample is not comparable with the 93.3% (28/30) rate on the full locked-test set.
 Six cases (03, 06, 07, 08, 11, 12) still need adjudication.
 
 ## 10. Conclusion

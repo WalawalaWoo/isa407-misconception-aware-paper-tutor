@@ -49,16 +49,22 @@ or abstain -> cite.
 
 ## Slide 7: Main Results
 
-S0 30.0%; S1 23.3%; S2 16.7%; S3 93.3%.
+Evidence-aligned locked-test success: S0 33.3%; S1 96.7%; S2 96.7%; S3 93.3%.
 
-S1 vs S3: +70.0 pp, McNemar p = 9.54e-7.
+S1 - S3: +3.3 pp, exact McNemar p = 1.0; S1 and S2 agree on every item.
+
+## Slide 7b: Judge Audit (why the earlier number changed)
+
+Before alignment the judge saw a different evidence set for each system, which made
+S3 appear 70.0 pp ahead (93.3% vs 23.3%, p = 9.54e-7). Re-judging every answer against
+the passages its own generator used removes that gap.
 
 ## Slide 8: Evidence Quality
 
-S3 citation support 0.968 and unsupported-claim rate 6.7%.
+S3 citation support 0.965 and unsupported-claim rate 3.3%.
 
-S1/S2 often have high answer correctness but low complete-rubric success because they
-add unsupported claims or fail to abstain.
+S0 has the highest unsupported-claim rate relative to its correctness: it answers well
+on most questions but without grounding them in retrieved passages.
 
 ## Slide 9: Error Analysis
 
