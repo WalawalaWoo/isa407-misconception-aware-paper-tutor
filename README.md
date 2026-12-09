@@ -143,8 +143,11 @@ Export a deterministic human-validation sample:
 python scripts/export_manual_review.py
 ```
 
-The sample is written to `data/manual_review/s3_test_sample.md`. At least two group
-members should independently review it for the final report.
+The sample is written to `data/manual_review/s3_test_sample.md`. Two group members
+already reviewed it independently; the merged labels and the agreement results are in
+`data/manual_review/s3_annotation.csv`, `data/manual_review/s3_agreement.json` and
+`data/manual_review/AGREEMENT_ANALYSIS.md`. Re-run the export only when the case set
+changes.
 
 For quantitative annotation, export the two-reviewer CSV:
 
