@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import json
 import math
 from pathlib import Path
@@ -118,11 +120,53 @@ def main() -> None:
     ):
         require(field in annotation_text, f"Missing manual-review field: {field}")
 
+    annotation_rows = list(csv.DictReader(io.StringIO(annotation_text)))
+    require(len(annotation_rows) == 12, "Manual review must cover 12 cases")
+    for row in annotation_rows:
+        for field in (
+            "reviewer1_success",
+            "reviewer1_citation",
+            "reviewer1_unsupported_claim",
+            "reviewer2_success",
+            "reviewer2_citation",
+            "reviewer2_unsupported_claim",
+        ):
+            require(
+                row.get(field, "").strip() != "",
+                f"Unfilled manual-review field: {row['case_id']}:{field}",
+            )
+
+    agreement_path = ROOT / "data" / "manual_review" / "s3_agreement.json"
+    require(agreement_path.exists(), f"Missing artifact: {agreement_path}")
+    agreement = json.loads(agreement_path.read_text(encoding="utf-8"))
+    require(agreement["cases"] == 12, "Agreement summary must cover 12 cases")
+    for key in (
+        "reviewer_success_raw_agreement",
+        "reviewer_success_cohen_kappa",
+        "reviewer_unsupported_raw_agreement",
+        "reviewer_unsupported_cohen_kappa",
+        "reviewer1_vs_automatic_success_agreement",
+        "reviewer2_vs_automatic_success_agreement",
+    ):
+        require(key in agreement, f"Agreement summary is missing {key}")
+
     print("Submission validation passed.")
     print("Benchmark: 40 items (10 development, 30 locked test)")
     print("Primary evidence-aligned results: S0 33.3%, S1 96.7%, S2 96.7%, S3 93.3%")
-    print("Presentation, report, result files and manual-review template are present.")
-    print("Human annotation remains an external two-reviewer step.")
+    print("Presentation, report, result files and manual-review table are present.")
+    print(
+        "Two-reviewer manual annotation is complete: success kappa "
+        f"{agreement['reviewer_success_cohen_kappa']:.2f} "
+        f"(raw {agreement['reviewer_success_raw_agreement']:.3f}), "
+        "unsupported-claim kappa "
+        f"{agreement['reviewer_unsupported_cohen_kappa']:.2f} "
+        f"(raw {agreement['reviewer_unsupported_raw_agreement']:.3f})."
+    )
+    print(
+        "Human vs automatic judge agreement: reviewer 1 "
+        f"{agreement['reviewer1_vs_automatic_success_agreement']:.3f}, reviewer 2 "
+        f"{agreement['reviewer2_vs_automatic_success_agreement']:.3f}."
+    )
 
 
 if __name__ == "__main__":
