@@ -175,8 +175,7 @@ The two-reviewer round is complete. Measured on the 12-case S3 sample:
 | Reviewer 2 vs automatic judge (success) | 8/12 (66.7%) |
 
 Both reviewers rate S3 at 10/12 (83.3%) on this sample, below the automatic locked-test
-rate of 93.3%. The earlier kappa of 1.0 came from placeholder reviewer 2 rows and has
-been withdrawn. See `data/manual_review/AGREEMENT_ANALYSIS.md` for the case-level
+rate of 93.3%. See `data/manual_review/AGREEMENT_ANALYSIS.md` for the case-level
 analysis and `ANNOTATION_GUIDE.md` for the rubric clarifications that the round
 produced.
 

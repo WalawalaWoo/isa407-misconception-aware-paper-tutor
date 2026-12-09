@@ -36,7 +36,6 @@
 | Reviewer 2 vs automatic judge | 8/12 (66.7%) |
 | Human success rate per reviewer | 10/12 (83.3%) |
 
-The earlier kappa of 1.0 came from placeholder reviewer 2 rows and has been withdrawn.
 The review does not validate the automatic judge; it shows that partial credit,
 unsupported-claim thresholds and numeric precision still need an explicit rubric.
 

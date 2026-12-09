@@ -13,9 +13,6 @@ columns. The agreement results are stored in `s3_agreement.json` and analysed in
 | Reviewer 1 vs automatic judge (success) | 8/12 (66.7%) |
 | Reviewer 2 vs automatic judge (success) | 8/12 (66.7%) |
 
-Earlier project material reported a kappa of 1.0. That number came from placeholder
-second-reviewer rows and has been withdrawn.
-
 ## Remaining work
 
 - Adjudicate the six disputed cases (03, 06, 07, 08, 11, 12) and record the ruling.

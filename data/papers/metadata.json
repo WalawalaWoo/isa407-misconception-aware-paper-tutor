@@ -98,5 +98,16 @@
     "pages": 11,
     "topic": "domain-specific RAG evaluation",
     "selection_reason": "Shorter application-oriented study with model comparisons, human-rated metrics and domain-specific limitations."
+  },
+  {
+    "paper_id": "paper_06",
+    "file": "pdf/paper_06.pdf",
+    "title": "Putting Things into Context",
+    "authors": [],
+    "year": "2024",
+    "venue": "CHI",
+    "source": "user_upload",
+    "pages": 15,
+    "selection_reason": "Uploaded through the interactive UI."
   }
 ]

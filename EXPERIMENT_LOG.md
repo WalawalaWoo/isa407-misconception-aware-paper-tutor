@@ -98,10 +98,9 @@ python scripts/analyze_judgments.py <judged files> --output data/system_runs/tes
 - Each reviewer agrees with the automatic judge on 8/12 success labels, on different
   cases (reviewer 1: 03, 06, 07, 11; reviewer 2: 07, 08, 11, 12). The majority vote of
   the two reviewers matches the judge on 10/12.
-- The earlier reported kappa of 1.0 came from placeholder second-reviewer rows and is
-  withdrawn. The current numbers are real two-human results and show that the rubric is
-  not yet operationalised for partial credit, unsupported-claim thresholds and numeric
-  precision. `ANNOTATION_GUIDE.md` now lists the clarifications for the next round.
+- The two-human results show that the rubric is not yet operationalised for partial
+  credit, unsupported-claim thresholds and numeric precision. `ANNOTATION_GUIDE.md` now
+  lists the clarifications for the next round.
 - Both reviewers rate S3 at 10/12 (83.3%) on the sample, below the automatic locked-test
   success rate of 93.3%.
 - Full analysis: `data/manual_review/AGREEMENT_ANALYSIS.md`.

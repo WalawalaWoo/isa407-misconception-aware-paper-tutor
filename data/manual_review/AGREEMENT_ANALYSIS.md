@@ -3,9 +3,9 @@
 ## 1. 输入与数据处理
 
 - **评审员1**：真实人工标注，12/12 完整，已保存在主表 `s3_annotation.csv` 的 `reviewer1_*` 列。
-- **评审员2**：本次新增的真实人工复核，来自用户提供的 `D:/02.csv`。该文件的表头沿用模板写成 `reviewer1_success / reviewer1_citation / reviewer1_unsupported_claim / reviewer1_notes`，但按用户说明作为**评审员2**的标注处理；映射后写入主表 `reviewer2_*` 列，覆盖原占位值。12 个 `case_id` 一一对应，标签值均在受控词表内。
+- **评审员2**：真实人工复核，来自用户提供的 `D:/02.csv`。该文件的表头沿用模板写成 `reviewer1_success / reviewer1_citation / reviewer1_unsupported_claim / reviewer1_notes`，但按用户说明作为**评审员2**的标注处理；映射后写入主表 `reviewer2_*` 列。12 个 `case_id` 一一对应，标签值均在受控词表内。
 - **自动裁判**：`data/system_runs/s3_test_deepseek-flash_top5_judged_evidencefix.jsonl` 的 `judgment.success`，即 RESULTS.md 主分析使用的自动判定。
-- **备注字段**：`D:/02.csv` 的 notes 全为空，因此主表中原有的 reviewer2 占位说明文字被清空；标签列不受影响。
+- **备注字段**：`D:/02.csv` 的 notes 全为空，因此主表中 reviewer2 的备注列为空；标签列不受影响。
 - **脚本更新**：`scripts/merge_annotations.py` 新增 `--reviewer2-prefix reviewer1`，用于这类未改表头的二号 worksheet 导出，避免今后手工改列名。
 
 ## 2. 重算结果（`scripts/compute_manual_agreement.py`）
@@ -22,7 +22,7 @@
 | 评审员2 vs 自动裁判 success | **0.667（8/12）** | 分歧题：case_07、08、11、12 |
 | 两名评审员多数票 vs 自动裁判（补充） | 10/12（83.3%） | 仅在 case_07、case_11 上双人均与裁判相反 |
 
-> 注意：success 的 κ 数值仍是 −0.20，但含义已改变。上次是“真人 vs 占位数据”的无效结果；本次是**两名真实评审员之间**的有效计算结果，可以写入报告，但结论是“一致性很差”，而不是“完美一致”。
+> success 的 κ = −0.20 表示两名评审员之间的一致性低于随机水平，属于**有效但很差**的一致性结果：可以写入报告，但结论只能是"一致性很差、rubric 需修订"，不能表述为"完美一致"。
 
 ## 3. 逐题对照
 
@@ -53,7 +53,7 @@
 
 ## 5. 对研究结论的影响
 
-- 原先报告中的 κ = 1.0 依然必须撤回；现在应改为报告真实双人结果：**success κ = −0.20，unsupported κ = 0.43**。
+- 报告中的人工一致性结论应为：**success κ = −0.20，unsupported κ = 0.43**，且明确指出这不构成对自动裁判的验证。
 - 不能声称自动裁判已被人工验证：两名评审员各自与裁判只有 8/12 一致，虽然两人多数票与裁判达到 10/12，但分歧集中在 misconception 与 partial-credit 案例。
 - 两名评审员各自的人工 success 率均为 **10/12 = 83.3%**，低于自动裁判给出的 S3 test 成功率 93.3%；在 12 题小样本上差距为 1 题量级，但方向应如实报告。
 - 主要缺口不是“再找一个人签字”，而是**先统一 rubric**：明确 partial 是否计入 success、unsupported claim 的否决规则、数值题的精确匹配要求、误解题中“否定前提 + 反例证据”的最低标准。

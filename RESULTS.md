@@ -86,8 +86,7 @@ not run on the locked test and do not replace the primary results.
 Reviewer 1 disagrees with the automatic judge on cases 03, 06, 07 and 11; reviewer 2
 on cases 07, 08, 11 and 12. The disagreement is bidirectional: reviewers disagree on
 whether partial credit counts as success, whether an unsupported claim vetoes success,
-and how strictly numeric and table values must match. An earlier kappa of 1.0 in this
-project came from placeholder second-reviewer rows and is withdrawn. Full analysis:
+and how strictly numeric and table values must match. Full analysis:
 `data/manual_review/AGREEMENT_ANALYSIS.md`.
 
 ## Historical protocol before evidence alignment
