@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paper Tutor · 论文阅读助手</title>
+<title>Paper Tutor · Evidence-Grounded Reading</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -50,7 +50,7 @@
   .brand{font-family:var(--display);font-size:1.05rem;font-weight:600;letter-spacing:-.01em}
   .brand span{font-family:var(--mono);font-size:.62rem;color:var(--ink-3);font-weight:400;letter-spacing:.08em;margin-left:.4rem}
   .section-label{font-family:var(--mono);font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);margin:.1rem 0 .45rem}
-  .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem}
   .tab{
     background:var(--bar);border:1px solid var(--rule);border-radius:var(--radius);
     padding:.6rem .4rem;cursor:pointer;text-align:center;line-height:1.25;
@@ -116,13 +116,13 @@
     padding:.6rem .9rem;max-width:82%;white-space:pre-wrap;word-break:break-word;font-size:.98rem}
   .msg-ai{border-left:3px solid var(--teal);padding-left:.9rem}
   .msg-ai[data-system="s0"]{border-left-color:var(--ink-3)}
-  .msg-ai[data-system="s2"]{border-left-color:var(--amber)}
-  .msg-ai[data-system="s3"]{border-left-color:var(--accent)}
+  .msg-ai[data-system="s1"]{border-left-color:var(--teal)}
+  .msg-ai[data-system="s2"]{border-left-color:var(--accent)}
   .ai-head{display:flex;align-items:baseline;gap:.55rem;flex-wrap:wrap;margin-bottom:.35rem}
   .ai-code{font-family:var(--mono);font-size:.74rem;font-weight:500;color:var(--teal)}
   .msg-ai[data-system="s0"] .ai-code{color:var(--ink-3)}
-  .msg-ai[data-system="s2"] .ai-code{color:var(--amber)}
-  .msg-ai[data-system="s3"] .ai-code{color:var(--accent)}
+  .msg-ai[data-system="s1"] .ai-code{color:var(--teal)}
+  .msg-ai[data-system="s2"] .ai-code{color:var(--accent)}
   .ai-name{font-family:var(--display);font-size:1rem;font-weight:500}
   .ai-time{font-family:var(--mono);font-size:.62rem;color:var(--ink-3);margin-left:auto}
   .status-tag{font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;
@@ -371,38 +371,37 @@
 <body>
 <div class="app">
  <!-- Left-hand conversation navigation -->
- <aside class="rail collapsed" id="rail" aria-label="对话导航">
+ <aside class="rail collapsed" id="rail" aria-label="Conversation history">
    <div class="rail-head">
-     <button class="rail-burger" id="railBurger" type="button" aria-label="对话导航"><i></i><i></i><i></i></button>
-     <span class="rail-title">对话导航</span>
+     <button class="rail-burger" id="railBurger" type="button" aria-label="Conversation history"><i></i><i></i><i></i></button>
+     <span class="rail-title">History</span>
    </div>
    <div class="rail-body" id="railBody">
-     <div class="rail-day" id="railDay">当前论文 · 对话记录</div>
-     <p class="rail-empty" id="railEmpty">发送消息后，<br>这里按系统列出历史，<br>点击卡片切到对应系统。</p>
+     <div class="rail-day" id="railDay">Current paper · threads</div>
+     <p class="rail-empty" id="railEmpty">Threads appear here per system<br>once you send a message.<br>Click a card to switch systems.</p>
    </div>
-   <div class="rail-foot" id="railFoot">0 条对话</div>
+   <div class="rail-foot" id="railFoot">0 threads</div>
  </aside>
  <div class="main-col">
   <header class="topbar">
     <div class="brand-row">
       <div class="brand">Paper Tutor <span>EVIDENCE-GROUNDED READING</span></div>
-      <button class="clear-btn" id="clear" type="button" aria-haspopup="dialog" aria-controls="results">实验结果展示</button>
+      <button class="clear-btn" id="clear" type="button" aria-haspopup="dialog" aria-controls="results">Experiment results</button>
     </div>
-    <div class="section-label">选择系统 · Select a system</div>
-    <nav class="tabs" id="systems" role="tablist" aria-label="问答系统">
-      <button class="tab" role="tab" data-sys="s0" aria-selected="false"><b>S0</b><small>直接回答</small></button>
-      <button class="tab" role="tab" data-sys="s1" aria-selected="true"><b>S1</b><small>标准 RAG</small></button>
-      <button class="tab" role="tab" data-sys="s2" aria-selected="false"><b>S2</b><small>新手版 RAG</small></button>
-      <button class="tab" role="tab" data-sys="s3" aria-selected="false"><b>S3</b><small>误解感知</small></button>
-      <button class="tab tab-all" role="tab" data-sys="all" aria-selected="false"><b>全部</b><small>四法依次对比</small></button>
+    <div class="section-label">Select a system</div>
+    <nav class="tabs" id="systems" role="tablist" aria-label="QA systems">
+      <button class="tab" role="tab" data-sys="s0" aria-selected="false"><b>S0</b><small>Direct answer</small></button>
+      <button class="tab" role="tab" data-sys="s1" aria-selected="false"><b>S1</b><small>Standard RAG</small></button>
+      <button class="tab" role="tab" data-sys="s2" aria-selected="true"><b>S2</b><small>Misconception-aware</small></button>
+      <button class="tab tab-all" role="tab" data-sys="all" aria-selected="false"><b>All</b><small>Run all three</small></button>
     </nav>
     <div class="chip-row" id="chipRow" hidden>
       <button class="file-chip" id="fileChip" type="button" aria-haspopup="dialog" aria-controls="viewer">
         <span class="file-chip-icon">▤</span>
         <span class="file-chip-meta"><b id="chipName">—</b><small id="chipSub">—</small></span>
-        <span class="file-chip-open">查看原文 →</span>
+        <span class="file-chip-open">View source →</span>
       </button>
-      <button class="change-paper" id="changePaper" type="button" aria-haspopup="dialog" aria-controls="drawer">换论文</button>
+      <button class="change-paper" id="changePaper" type="button" aria-haspopup="dialog" aria-controls="drawer">Change paper</button>
     </div>
   </header>
 
@@ -410,17 +409,17 @@
     <div class="empty" id="empty">
       <button class="hero-drop" id="heroAdd" type="button" aria-haspopup="dialog" aria-controls="drawer">
         <span class="hero-plus">＋</span>
-        <span class="hero-title">添加论文文件</span>
-        <span class="hero-desc">从语料库选择论文，或上传新的 PDF。上传后自动切块接入检索库，四种系统立即可用。</span>
-        <span class="hero-cta">选择论文 / 上传 PDF →</span>
+        <span class="hero-title">Add a paper</span>
+        <span class="hero-desc">Pick a paper from the corpus or upload a new PDF. It is chunked into the index automatically and all three systems can use it right away.</span>
+        <span class="hero-cta">Choose a paper / upload PDF →</span>
       </button>
       <div class="suggest" id="suggest" hidden></div>
     </div>
   </main>
 
   <footer class="composer">
-    <textarea id="question" placeholder="输入你的问题，Ctrl / ⌘ + Enter 发送" maxlength="1000" aria-label="问题"></textarea>
-    <button class="send" id="run" type="button">发送</button>
+    <textarea id="question" placeholder="Ask a question — Ctrl / ⌘ + Enter to send" maxlength="1000" aria-label="Question"></textarea>
+    <button class="send" id="run" type="button">Send</button>
   </footer>
  </div>
 </div>
@@ -428,32 +427,32 @@
 <div class="backdrop" id="backdrop" aria-hidden="true"></div>
 <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
   <div class="drawer-head">
-    <h2 id="drawerTitle">论文 / 添加文件</h2>
-    <button class="drawer-close" id="drawerClose" type="button" aria-label="关闭">✕</button>
+    <h2 id="drawerTitle">Papers / add file</h2>
+    <button class="drawer-close" id="drawerClose" type="button" aria-label="Close">✕</button>
   </div>
   <div class="drawer-body">
-    <div class="drawer-sub">当前语料库 · 点击选中</div>
-    <div class="paper-list" id="papers" role="group" aria-label="论文列表"></div>
+    <div class="drawer-sub">Current corpus · click to select</div>
+    <div class="paper-list" id="papers" role="group" aria-label="Paper list"></div>
     <div class="confirm-bar" id="confirmBar" hidden>
-      <div class="confirm-hint">已选择 <b id="confirmName">—</b><br>确认后这篇论文会显示在首页顶部，即可在下方开始对话。</div>
-      <button class="btn-confirm" id="confirmBtn" type="button">确认使用 · 开始对话</button>
+      <div class="confirm-hint">Selected <b id="confirmName">—</b><br>Once confirmed, this paper moves to the top of the page and you can start chatting below.</div>
+      <button class="btn-confirm" id="confirmBtn" type="button">Use this paper · Start chatting</button>
     </div>
     <div class="add-panel">
-      <h3>＋ 添加新论文</h3>
-      <p class="help">上传 PDF 后自动切块并接入检索库，四种系统立即可用。仅支持文本可提取的 PDF（≤30 MB）。</p>
+      <h3>＋ Add a new paper</h3>
+      <p class="help">The PDF is chunked into the index automatically and all three systems can use it right away. Text-extractable PDFs only (≤30 MB).</p>
       <form id="addForm">
         <label class="file-drop" for="pdfFile" id="fileDrop">
           <span class="file-drop-icon">＋</span>
-          <span class="file-drop-text" id="fileDropText">点击选择 PDF 文件</span>
+          <span class="file-drop-text" id="fileDropText">Choose a PDF file</span>
         </label>
         <input type="file" id="pdfFile" class="sr-only" accept="application/pdf,.pdf" required>
-        <label for="newTitle">标题（留空用文件名）</label>
-        <input type="text" id="newTitle" maxlength="300" placeholder="论文标题">
+        <label for="newTitle">Title (defaults to the file name)</label>
+        <input type="text" id="newTitle" maxlength="300" placeholder="Paper title">
         <div class="row2">
-          <div><label for="newVenue">会议 / 期刊</label><input type="text" id="newVenue" maxlength="120" placeholder="NeurIPS 2024"></div>
-          <div><label for="newYear">年份</label><input type="text" id="newYear" maxlength="32" placeholder="2024"></div>
+          <div><label for="newVenue">Venue</label><input type="text" id="newVenue" maxlength="120" placeholder="NeurIPS 2024"></div>
+          <div><label for="newYear">Year</label><input type="text" id="newYear" maxlength="32" placeholder="2024"></div>
         </div>
-        <button class="btn-add" id="addBtn" type="submit">添加到检索库</button>
+        <button class="btn-add" id="addBtn" type="submit">Add to corpus</button>
         <div class="add-status" id="addStatus" role="status" aria-live="polite"></div>
       </form>
     </div>
@@ -465,10 +464,10 @@
 <section class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle" aria-hidden="true">
   <div class="viewer-head">
     <div>
-      <div class="drawer-sub">论文原文 · Extracted text</div>
+      <div class="drawer-sub">Extracted text</div>
       <h2 id="viewerTitle">—</h2>
     </div>
-    <button class="drawer-close" id="viewerClose" type="button" aria-label="关闭">✕</button>
+    <button class="drawer-close" id="viewerClose" type="button" aria-label="Close">✕</button>
   </div>
   <div class="viewer-body" id="viewerBody"></div>
 </section>
@@ -479,12 +478,12 @@
   <div class="results-head">
     <div>
       <div class="drawer-sub">Locked Test · 30 questions · 5 papers</div>
-      <h2 id="resultsTitle">实验结果 · 四种方法对比</h2>
+      <h2 id="resultsTitle">Experiment results · three systems</h2>
     </div>
-    <button class="drawer-close" id="resultsClose" type="button" aria-label="关闭">✕</button>
+    <button class="drawer-close" id="resultsClose" type="button" aria-label="Close">✕</button>
   </div>
   <div class="results-body" id="resultsBody">
-    <p class="results-note">正在读取结果…</p>
+    <p class="results-note">Loading results…</p>
   </div>
 </section>
 
@@ -492,12 +491,12 @@
 (function(){
   'use strict';
   var state={papers:[],selected:'paper_01',pending:null,system:'s1',busy:false,adding:false,seq:0,
-    threads:{s0:[],s1:[],s2:[],s3:[],all:[]},nav:[]};
+    threads:{s0:[],s1:[],s2:[],all:[]},nav:[]};
   var $=function(id){return document.getElementById(id);};
   var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
-  var NAMES={s0:'直接回答',s1:'标准 RAG',s2:'新手版 RAG',s3:'误解感知 Agent',all:'四法依次对比'};
-  var SYSCOLORS={s0:'var(--ink-3)',s1:'var(--accent)',s2:'var(--teal)',s3:'var(--amber)'};
-  var SYSORDER=['s0','s1','s2','s3'];
+  var NAMES={s0:'Direct answer',s1:'Standard RAG',s2:'Misconception-aware',all:'All three systems'};
+  var SYSCOLORS={s0:'var(--ink-3)',s1:'var(--teal)',s2:'var(--accent)'};
+  var SYSORDER=['s0','s1','s2'];
 
   function init(){
     document.querySelectorAll('.tab').forEach(function(btn){
@@ -531,7 +530,7 @@
   }
 
   function switchSystem(sys){
-    if(!{s0:1,s1:1,s2:1,s3:1,all:1}[sys])return;
+    if(!{s0:1,s1:1,s2:1,all:1}[sys])return;
     state.system=sys;
     document.querySelectorAll('.tab').forEach(function(b){b.setAttribute('aria-selected',String(b.dataset.sys===sys));});
     renderThread();
@@ -551,7 +550,7 @@
       if(!state.papers.some(function(p){return p.paper_id===state.selected;})&&state.papers.length)state.selected=state.papers[0].paper_id;
       renderPapers();renderCurrent();renderSuggest();renderThread();renderNav();
     }).catch(function(e){
-      $('papers').innerHTML='<p class="status-tag err">无法连接后端：'+esc(e.message)+'</p>';
+      $('papers').innerHTML='<p class="status-tag err">Cannot reach the backend: '+esc(e.message)+'</p>';
     });
   }
   function refreshPapers(){
@@ -564,11 +563,11 @@
       var marked=state.pending||state.selected;
       b.setAttribute('aria-pressed',String(p.paper_id===marked));
       var inUse=p.paper_id===state.selected&&!state.pending;
-      var badge=p.source==='user_upload'?'<span class="badge-upload">新上传</span>':'';
-      if(inUse)badge+='<span class="badge-upload">使用中</span>';
+      var badge=p.source==='user_upload'?'<span class="badge-upload">New</span>':'';
+      if(inUse)badge+='<span class="badge-upload">In use</span>';
       b.innerHTML='<span class="pid">'+esc(p.paper_id.toUpperCase())+badge+'</span>'+
         '<span class="ptitle">'+esc(p.title)+'</span>'+
-        '<span class="pvenue">'+esc(p.venue||'—')+' · '+esc(p.year||'—')+' · '+(p.pages||0)+' 页</span>';
+        '<span class="pvenue">'+esc(p.venue||'—')+' · '+esc(p.year||'—')+' · '+(p.pages||0)+' pages</span>';
       b.addEventListener('click',function(){selectCandidate(p);});
       box.appendChild(b);
     });
@@ -600,7 +599,7 @@
   function renderCurrent(){
     var p=state.papers.find(function(x){return x.paper_id===state.selected;});
     $('chipName').textContent=p?p.title:'—';
-    $('chipSub').textContent=p?((p.venue||'—')+' · '+(p.year||'—')+' · '+(p.pages||0)+' 页'):'—';
+    $('chipSub').textContent=p?((p.venue||'—')+' · '+(p.year||'—')+' · '+(p.pages||0)+' pages'):'—';
   }
 
   /* Paper text viewer */
@@ -608,8 +607,8 @@
   function openViewer(){
     var p=state.papers.find(function(x){return x.paper_id===state.selected;});
     var pid=state.selected;
-    $('viewerTitle').textContent=p?p.title:'论文原文';
-    $('viewerBody').innerHTML='<p class="viewer-loading">正在打开 PDF…</p>';
+    $('viewerTitle').textContent=p?p.title:'Paper text';
+    $('viewerBody').innerHTML='<p class="viewer-loading">Opening PDF…</p>';
     $('viewer').classList.add('open');$('viewerBackdrop').classList.add('open');
     $('viewer').setAttribute('aria-hidden','false');$('viewerClose').focus();
 
@@ -619,30 +618,30 @@
     fetch(pdfUrl,{method:'HEAD'}).then(function(r){
       if(!r.ok)throw new Error('pdf unavailable');
       var note=document.createElement('div');note.className='viewer-note';
-      note.innerHTML='原始 PDF · 可直接翻页/缩放 · <a href="'+pdfUrl+'" target="_blank" rel="noopener">在新标签打开</a>';
+      note.innerHTML='Original PDF · scroll and zoom · <a href="'+pdfUrl+'" target="_blank" rel="noopener">open in new tab</a>';
       var frame=document.createElement('iframe');frame.className='viewer-frame';
-      frame.src=pdfUrl;frame.title=(p?p.title:'论文')+' PDF';
+      frame.src=pdfUrl;frame.title=(p?p.title:'Paper')+' PDF';
       $('viewerBody').innerHTML='';$('viewerBody').appendChild(note);$('viewerBody').appendChild(frame);
     }).catch(function(){
       renderTextFallback(pid);
     });
   }
   function renderTextFallback(pid){
-    $('viewerBody').innerHTML='<p class="viewer-loading">本地缺少原始 PDF，显示提取文本（可按下载脚本补齐）：</p>';
+    $('viewerBody').innerHTML='<p class="viewer-loading">Original PDF not available locally; showing the extracted text:</p>';
     fetch('/api/paper-text?paper_id='+encodeURIComponent(pid))
       .then(function(r){return r.json();})
       .then(function(d){
-        if(!d.pages||!d.pages.length){$('viewerBody').innerHTML='<p class="viewer-loading">该论文暂无可读取的正文。</p>';return;}
+        if(!d.pages||!d.pages.length){$('viewerBody').innerHTML='<p class="viewer-loading">No extractable text for this paper.</p>';return;}
         var box=document.createElement('div');box.className='viewer-fallback';
         d.pages.forEach(function(pg){
           var sec=document.createElement('section');sec.className='viewer-page';
-          var h=document.createElement('h3');h.textContent='第 '+pg.page+' 页';
-          var t=document.createElement('p');t.textContent=pg.text||'（空白页）';
+          var h=document.createElement('h3');h.textContent='Page '+pg.page;
+          var t=document.createElement('p');t.textContent=pg.text||'(blank page)';
           sec.appendChild(h);sec.appendChild(t);box.appendChild(sec);
         });
         $('viewerBody').innerHTML='';$('viewerBody').appendChild(box);
       })
-      .catch(function(e){$('viewerBody').innerHTML='<p class="viewer-loading">读取失败：'+esc(e.message)+'</p>';});
+      .catch(function(e){$('viewerBody').innerHTML='<p class="viewer-loading">Load failed: '+esc(e.message)+'</p>';});
   }
   function closeViewer(){$('viewer').classList.remove('open');$('viewerBackdrop').classList.remove('open');
     $('viewer').setAttribute('aria-hidden','true');$('fileChip').focus();}
@@ -658,13 +657,13 @@
     $('results').setAttribute('aria-hidden','true');$('clear').focus();}
   function loadResults(){
     var body=$('resultsBody');
-    body.innerHTML='<p class="results-note">正在读取结果…</p>';
+    body.innerHTML='<p class="results-note">Loading results…</p>';
     fetch('/api/results').then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});})
       .then(function(res){
-        if(!res.ok||res.data.error)throw new Error((res.data&&res.data.error)||'读取失败');
+        if(!res.ok||res.data.error)throw new Error((res.data&&res.data.error)||'Load failed');
         renderResults(res.data);
       })
-      .catch(function(e){body.innerHTML='<p class="results-note">读取失败：'+esc(e.message)+'</p>';});
+      .catch(function(e){body.innerHTML='<p class="results-note">Load failed: '+esc(e.message)+'</p>';});
   }
   function band(label,cell){
     var rate=cell.rate||0;
@@ -673,7 +672,7 @@
       '<span class="res-track"><span class="res-fill"></span></span>'+
       '<span class="val"><b>'+(rate*100).toFixed(1)+'%</b> · '+cell.ok+'/'+cell.n+'</span>';
     var fill=row.querySelector('.res-fill');
-    // 延迟一帧设置宽度，让 transition 从 0 播放出来
+    // Set the width one frame later so the transition plays from 0
     requestAnimationFrame(function(){requestAnimationFrame(function(){fill.style.width=(rate*100)+'%';});});
     return row;
   }
@@ -689,7 +688,7 @@
       var c=d.overall[s]||{rate:0,ok:0,n:0};
       var card=document.createElement('div');card.className='res-sum-card';card.style.setProperty('--sys-color',SYSCOLORS[s]);
       card.innerHTML='<div class="k">'+s.toUpperCase()+'</div><div class="v">'+((c.rate||0)*100).toFixed(1)+'%</div>'+
-        '<div class="sub">'+c.ok+'/'+c.n+' 答对</div>';
+        '<div class="sub">'+c.ok+'/'+c.n+' correct</div>';
       sum.appendChild(card);
     });
     body.appendChild(sum);
@@ -729,37 +728,37 @@
   function setAddStatus(msg,kind){var el=$('addStatus');el.textContent=msg||'';el.className='add-status'+(kind?' '+kind:'');}
   function syncFileDrop(){
     var f=$('pdfFile').files&&$('pdfFile').files[0];
-    $('fileDropText').textContent=f?f.name:'点击选择 PDF 文件';
+    $('fileDropText').textContent=f?f.name:'Choose a PDF file';
     $('fileDrop').classList.toggle('has-file',!!f);
   }
   function addPaper(e){
     e.preventDefault();if(state.adding)return;
     var file=$('pdfFile').files&&$('pdfFile').files[0];
-    if(!file){setAddStatus('请先选择 PDF 文件','err');return;}
-    if(file.size>30*1024*1024){setAddStatus('文件超过 30 MB 上限','err');return;}
-    state.adding=true;$('addBtn').disabled=true;$('addBtn').textContent='处理中…';setAddStatus('正在读取并切块…');
+    if(!file){setAddStatus('Choose a PDF file first','err');return;}
+    if(file.size>30*1024*1024){setAddStatus('File exceeds the 30 MB limit','err');return;}
+    state.adding=true;$('addBtn').disabled=true;$('addBtn').textContent='Processing…';setAddStatus('Reading and chunking…');
     readFileAsBase64(file).then(function(data){
       return fetch('/api/papers/add',{method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({filename:file.name,data:data,title:$('newTitle').value.trim(),
           venue:$('newVenue').value.trim(),year:$('newYear').value.trim()})})
         .then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});});
     }).then(function(res){
-      if(!res.ok||res.data.error)throw new Error(res.data.error||'添加失败');
+      if(!res.ok||res.data.error)throw new Error(res.data.error||'Add failed');
       state.selected=res.data.paper.paper_id;
       return refreshPapers().then(function(){
         resetHistory();
         renderPapers();renderSuggest();showCurrentPaper();
-        setAddStatus('✓ 已添加「'+res.data.paper.title+'」：'+res.data.paper.pages+' 页 / '+res.data.paper.chunks+' 块，已显示在首页顶部，可直接在下方对话。','ok');
+        setAddStatus('✓ Added "'+res.data.paper.title+'": '+res.data.paper.pages+' pages / '+res.data.paper.chunks+' chunks. It now sits at the top of the page.','ok');
         $('addForm').reset();
         $('pdfFile').value='';
         syncFileDrop();
       });
-    }).catch(function(err){setAddStatus('添加失败：'+err.message,'err');})
-      .finally(function(){state.adding=false;$('addBtn').disabled=false;$('addBtn').textContent='添加到检索库';});
+    }).catch(function(err){setAddStatus('Add failed: '+err.message,'err');})
+      .finally(function(){state.adding=false;$('addBtn').disabled=false;$('addBtn').textContent='Add to corpus';});
   }
 
   function resetHistory(){
-    state.threads={s0:[],s1:[],s2:[],s3:[],all:[]};
+    state.threads={s0:[],s1:[],s2:[],all:[]};
     state.nav=[];
     renderThread();renderNav();
   }
@@ -774,21 +773,21 @@
     return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   }
   function addNav(targetId,q,sys,view){
-    state.nav.push({id:targetId,q:q,sys:sys,view:view||sys,time:nowLabel(),answer:'生成中…'});
+    state.nav.push({id:targetId,q:q,sys:sys,view:view||sys,time:nowLabel(),answer:'Generating…'});
     renderNav();
   }
   function setNavAnswer(targetId,text){
     var it=state.nav.find(function(x){return x.id===targetId;});
     if(!it)return;
-    it.answer=(text||'').replace(/\[E\d+\]/g,'').replace(/\*\*/g,'').replace(/[#*_`]/g,'').trim().slice(0,160)||'（无回答）';
+    it.answer=(text||'').replace(/\[E\d+\]/g,'').replace(/\*\*/g,'').replace(/[#*_`]/g,'').trim().slice(0,160)||'(no answer)';
     renderNav();
   }
   function renderNav(){
     var list=state.nav;
-    $('railFoot').textContent=list.length+' 条历史 · '+state.selected.toUpperCase();
+    $('railFoot').textContent=list.length+' threads · '+state.selected.toUpperCase();
     $('railEmpty').hidden=list.length>0;
     var p=state.papers.find(function(x){return x.paper_id===state.selected;});
-    var short=p?p.title:'当前论文';
+    var short=p?p.title:'Current paper';
     $('railDay').textContent=short.length>34?short.slice(0,32)+'…':short;
     var body=$('railBody');
     body.querySelectorAll('.nav-card').forEach(function(n){n.remove();});
@@ -807,7 +806,7 @@
   function send(){
     if(state.busy)return;
     var q=$('question').value.trim();if(!q)return;
-    state.busy=true;$('run').disabled=true;$('run').textContent='发送中';
+    state.busy=true;$('run').disabled=true;$('run').textContent='Sending…';
     var sys=state.system;
     showCurrentPaper();
     state.threads[sys].push({id:'msg-'+(++state.seq),role:'user',text:q,time:nowLabel()});
@@ -830,14 +829,14 @@
     ask(sys,q,ai);
   }
 
-  /* Compare-all: fire the four systems one after another in fixed order. */
+  /* Compare-all: fire the three systems one after another in fixed order. */
   function runSequential(q,flags,index){
     if(index>=flags.length){
-      state.busy=false;$('run').disabled=false;$('run').textContent='发送';scrollDown();
+      state.busy=false;$('run').disabled=false;$('run').textContent='Send';scrollDown();
       return;
     }
     var f=flags[index];
-    $('run').textContent='生成中 '+(index+1)+'/4';
+    $('run').textContent='Running '+(index+1)+'/'+flags.length;
     var ai=findAi(f.id);
     ask(f.sys,q,ai,function(){runSequential(q,flags,index+1);});
   }
@@ -866,17 +865,17 @@
     if(m.compare)wrap.dataset.compare='1';
     var head=document.createElement('div');head.className='ai-head';
     var tagCls='status-tag'+(m.status==='loading'?' loading':(m.status==='error'?' err':''));
-    var tagTxt=m.status==='loading'?'生成中':(m.status==='error'?'失败':'完成');
+    var tagTxt=m.status==='loading'?'Generating':(m.status==='error'?'Failed':'Done');
     head.innerHTML='<span class="ai-code">'+sys.toUpperCase()+'</span><span class="ai-name">'+NAMES[sys]+'</span>'+
-      '<span class="'+tagCls+'">'+tagTxt+'</span><span class="ai-time">'+(m.elapsed_ms?((m.elapsed_ms/1000).toFixed(1)+'s'):'—')+'</span>';
+      '<span class="'+tagCls+'">'+tagTxt+'</span>'+(m.elapsed_ms?'<span class="ai-time">'+(m.elapsed_ms/1000).toFixed(1)+'s</span>':'');
     var body=document.createElement('div');body.className='answer-text';
     wrap.appendChild(head);
     if(m.status==='loading'){
-      var think=document.createElement('div');think.className='thinking';think.textContent='正在检索原文并生成回答';
+      var think=document.createElement('div');think.className='thinking';think.textContent='Retrieving evidence and writing the answer';
       var sk=document.createElement('div');sk.className='skeleton';sk.innerHTML='<span style="width:92%"></span><span style="width:70%"></span>';
       wrap.appendChild(think);wrap.appendChild(sk);
     }
-    body.innerHTML=markdownLite(m.answer||'（无回答）',sys);
+    body.innerHTML=markdownLite(m.answer||'(no answer)',sys);
     wrap.appendChild(body);
     if(m.status==='done'){
       appendAudit(wrap,m.claim_verdicts);
@@ -887,7 +886,7 @@
   function appendAudit(wrap,verdicts){
     if(!verdicts||!verdicts.length)return;
     var audit=document.createElement('div');audit.className='audit';
-    audit.innerHTML='<div class="audit-h">主张审查 · Claim audit</div>';
+    audit.innerHTML='<div class="audit-h">Claim audit</div>';
     verdicts.forEach(function(v){
       var row=document.createElement('div');row.className='audit-row';
       var vv=String(v.verdict||'insufficient');
@@ -904,7 +903,7 @@
       var ev=document.createElement('div');ev.className='ev-block';
       var btn=document.createElement('button');btn.className='ev-toggle';btn.type='button';
       btn.setAttribute('aria-expanded','false');
-      btn.innerHTML='<span class="caret">▸</span><span>原文证据 · '+evidence.length+' 段</span>';
+      btn.innerHTML='<span class="caret">▸</span><span>Evidence · '+evidence.length+' passages</span>';
       var list=document.createElement('div');list.className='ev-list';
       evidence.forEach(function(e,idx){
         var item=document.createElement('div');item.className='ev-item';item.id='ev-'+sys+'-'+(idx+1);
@@ -919,7 +918,7 @@
       ev.appendChild(btn);ev.appendChild(list);wrap.appendChild(ev);
     } else {
       var note=document.createElement('div');note.className='ev-loc';note.style.marginTop='.6rem';
-      note.textContent='S0 无检索证据 — 仅提供首页摘要';wrap.appendChild(note);
+      note.textContent=sys==='s0'?'No retrieved evidence — S0 sees only the paper abstract':'No retrieved evidence recorded for this run';wrap.appendChild(note);
     }
     wrap.querySelectorAll('.eref').forEach(function(a){
       a.addEventListener('click',function(ev){
@@ -950,11 +949,11 @@
       body:JSON.stringify({paper_id:state.selected,question:q,system:sys})})
       .then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});})
       .then(function(res){paint(ai,res.data,res.ok);})
-      .catch(function(e){paintError(ai,'网络错误：'+e.message);})
+      .catch(function(e){paintError(ai,'Network error: '+e.message);})
       .finally(function(){
         scrollDown();
         if(typeof done==='function')done();
-        else{state.busy=false;$('run').disabled=false;$('run').textContent='发送';}
+        else{state.busy=false;$('run').disabled=false;$('run').textContent='Send';}
       });
   }
   function findAi(id){
@@ -966,14 +965,14 @@
   }
   function paintError(ai,msg){
     var m=findAi(ai.id);if(m){m.status='error';m.answer=msg;}
-    setNavAnswer(ai.id,'失败 · '+msg);
+    setNavAnswer(ai.id,'Failed · '+msg);
     renderThread();
   }
   function paint(ai,r,ok){
-    if(!ok||r.error){paintError(ai,r.error||'请求失败');return;}
+    if(!ok||r.error){paintError(ai,r.error||'Request failed');return;}
     var m=findAi(ai.id);
     if(m){
-      m.status='done';m.answer=r.answer||'（无回答）';m.evidence=r.evidence||[];
+      m.status='done';m.answer=r.answer||'(no answer)';m.evidence=r.evidence||[];
       m.claim_verdicts=r.claim_verdicts||[];m.elapsed_ms=r.elapsed_ms||0;
     }
     setNavAnswer(ai.id,r.answer||'');

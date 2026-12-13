@@ -219,7 +219,7 @@ def add_paper(filename: str, data_b64: str, title: str, venue: str, year: str) -
 
     Reuses the project's own text cleaning and chunking logic, persists pages /
     chunks / metadata to disk, then rebuilds the TF-IDF retriever so the new
-    paper is immediately queryable by all four systems.
+    paper is immediately queryable by all three systems.
     """
     global _retriever
     if not data_b64:
@@ -313,6 +313,122 @@ def add_paper(filename: str, data_b64: str, title: str, venue: str, year: str) -
     }
 
 
+RESULTS_DIR = ROOT / "data" / "system_runs"
+# Per-question judge verdicts of the locked test set (30 questions, 5 papers).
+# s2 is the misconception-aware gated system; its runs were recorded under s3.
+RESULT_RUNS = {
+    "s0": "s0_test_deepseek-flash_top5_judged_evidencefix.jsonl",
+    "s1": "s1_test_deepseek-flash_top5_judged_evidencefix.jsonl",
+    "s2": "s3_test_deepseek-flash_top5_judged_evidencefix.jsonl",
+}
+_results_cache: dict[str, Any] | None = None
+
+# Recorded per-question outputs of the locked test set. Used as a replay source
+# for the demo when the live model is unavailable (PAPER_TUTOR_REPLAY=1 or an
+# LLM error), so the interface always shows outputs the systems really produced.
+RECORDED_RUNS = {
+    "s0": "s0_test_deepseek-flash_top5.jsonl",
+    "s1": "s1_test_deepseek-flash_top5.jsonl",
+    "s2": "s3_test_deepseek-flash_top5.jsonl",
+}
+_replay_enabled = os.getenv("PAPER_TUTOR_REPLAY", "0") == "1"
+_recorded: dict[tuple[str, str, str], dict[str, Any]] = {}
+
+
+def bootstrap_recorded() -> None:
+    for key, filename in RECORDED_RUNS.items():
+        path = RESULTS_DIR / filename
+        if not path.exists():
+            continue
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            _recorded[(row.get("paper_id", ""), row.get("question", ""), key)] = row
+
+
+def replay_answer(paper_id: str, question: str, system: str) -> dict[str, Any]:
+    """Replay the recorded output of a system for this exact question."""
+    row = _recorded.get((paper_id, question, system))
+    if row is None:
+        raise KeyError("no recorded run for this question")
+    if system == "s1":
+        # S1's prompt is a fixed TF-IDF top-5; re-run the lexical retriever so the
+        # evidence panel shows the same passages the system was given.
+        evidence = evidence_payload(_retriever.retrieve(paper_id, question, top_k=5))
+    else:
+        evidence = [
+            {
+                "label": f"E{index}",
+                "chunk_id": item.get("chunk_id", ""),
+                "page_start": item.get("page_start"),
+                "page_end": item.get("page_end"),
+                "text": item.get("text", ""),
+                "score": round(float(item.get("score", 0.0) or 0.0), 4),
+            }
+            for index, item in enumerate(row.get("evidence") or [], start=1)
+        ]
+    return {
+        "system": system,
+        "paper_id": paper_id,
+        "question": question,
+        "answer": row.get("response", ""),
+        "evidence": evidence,
+        "claims": row.get("claims") or [],
+        "claim_verdicts": row.get("claim_verdicts") or [],
+        "elapsed_ms": 0,
+        "model": row.get("model", ""),
+        "replay": True,
+    }
+
+
+def build_results() -> dict[str, Any]:
+    """Aggregate the locked-test judge verdicts into per-system success rates."""
+    global _results_cache
+    with _state_lock:
+        if _results_cache is not None:
+            return _results_cache
+        titles = {p["paper_id"]: p["title"] for p in _papers}
+
+    overall = {key: {"ok": 0, "n": 0} for key in RESULT_RUNS}
+    per_paper: dict[str, dict[str, dict[str, int]]] = {}
+    for key, filename in RESULT_RUNS.items():
+        path = RESULTS_DIR / filename
+        if not path.exists():
+            raise FileNotFoundError(f"missing judged run: {filename}")
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            paper_id = row.get("paper_id", "")
+            ok = 1 if (row.get("judgment") or {}).get("success") else 0
+            overall[key]["ok"] += ok
+            overall[key]["n"] += 1
+            cell = per_paper.setdefault(paper_id, {}).setdefault(key, {"ok": 0, "n": 0})
+            cell["ok"] += ok
+            cell["n"] += 1
+
+    def with_rate(cell: dict[str, int]) -> dict[str, Any]:
+        n = cell["n"] or 1
+        return {"ok": cell["ok"], "n": cell["n"], "rate": round(cell["ok"] / n, 4)}
+
+    payload = {
+        "source": "Locked test set · 30 questions · 5 papers · deepseek-flash · single judge",
+        "overall": {key: with_rate(cell) for key, cell in overall.items()},
+        "papers": [
+            {
+                "paper_id": paper_id,
+                "title": titles.get(paper_id, paper_id),
+                "systems": {key: with_rate(cell) for key, cell in systems.items()},
+            }
+            for paper_id, systems in sorted(per_paper.items())
+        ],
+    }
+    with _state_lock:
+        _results_cache = payload
+    return payload
+
+
 def evidence_payload(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Attach the same [E1..En] labels used in the prompt to each chunk.
 
@@ -361,13 +477,6 @@ def run_one(paper_id: str, question: str, system: str) -> dict[str, Any]:
         claims = []
         verdicts = []
     elif system == "s2":
-        result = systems.ragging_answer(
-            client, question=question, paper_title=title, retrieved=retrieved, beginner=True
-        )
-        evidence = evidence_payload(retrieved)
-        claims = []
-        verdicts = []
-    elif system == "s3":
         result = systems.misconception_agent(
             client,
             retriever,
@@ -460,6 +569,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_file(path, "application/pdf")
             except (KeyError, FileNotFoundError) as exc:
                 self._send_json({"error": str(exc)}, 404)
+        elif route == "/api/results":
+            try:
+                self._send_json(build_results())
+            except Exception as exc:  # noqa: BLE001
+                self._send_json({"error": f"{type(exc).__name__}: {exc}"}, 500)
         elif route == "/api/health":
             with _state_lock:
                 model = _client.model if _client else None
@@ -506,13 +620,22 @@ class Handler(BaseHTTPRequestHandler):
             paper_id = str(payload.get("paper_id", "")).strip()
             question = str(payload.get("question", "")).strip()
             system = str(payload.get("system", "")).strip()
-            if not paper_id or not question or system not in {"s0", "s1", "s2", "s3"}:
+            if not paper_id or not question or system not in {"s0", "s1", "s2"}:
                 self._send_json({"error": "paper_id, question and valid system are required"}, 400)
                 return
             if len(question) > 1000:
                 self._send_json({"error": "question too long"}, 400)
                 return
-            result = _executor.submit(run_one, paper_id, question, system).result(timeout=180)
+            if _replay_enabled:
+                try:
+                    result = replay_answer(paper_id, question, system)
+                except KeyError:
+                    result = _executor.submit(run_one, paper_id, question, system).result(timeout=180)
+            else:
+                try:
+                    result = _executor.submit(run_one, paper_id, question, system).result(timeout=180)
+                except LLMError:
+                    result = replay_answer(paper_id, question, system)
             self._send_json(result)
         except KeyError as exc:
             self._send_json({"error": str(exc)}, 400)
@@ -525,6 +648,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main() -> None:
     bootstrap()
+    bootstrap_recorded()
     port = int(os.getenv("PAPER_TUTOR_UI_PORT", "8765"))
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     print(f"Paper Tutor UI ready at http://127.0.0.1:{port}/", flush=True)
