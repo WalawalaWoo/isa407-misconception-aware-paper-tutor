@@ -1,0 +1,12 @@
+Paper Tutor UI ready at http://127.0.0.1:8765/
+Model: deepseek-flash | Chunks: 357 | Papers: 6
+[ui] 127.0.0.1 "GET /api/health HTTP/1.1" 200 -
+[ui] 127.0.0.1 "GET /api/results HTTP/1.1" 200 -
+[ui] 127.0.0.1 "GET / HTTP/1.1" 200 -
+[ui] 127.0.0.1 "GET /api/papers HTTP/1.1" 200 -
+[ui] 127.0.0.1 "GET /favicon.ico HTTP/1.1" 404 -
+[ui] 127.0.0.1 "POST /api/ask HTTP/1.1" 502 -
+[ui] 127.0.0.1 "GET /api/results HTTP/1.1" 200 -
+[ui] 127.0.0.1 "POST /api/ask HTTP/1.1" 502 -
+[ui] 127.0.0.1 "POST /api/ask HTTP/1.1" 502 -
+[ui] 127.0.0.1 "POST /api/ask HTTP/1.1" 502 -

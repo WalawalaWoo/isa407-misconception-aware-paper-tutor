@@ -1,0 +1,6 @@
+Paper Tutor UI ready at http://127.0.0.1:8765/
+Model: deepseek-flash | Chunks: 357 | Papers: 6
+[ui] 127.0.0.1 "GET /api/health HTTP/1.1" 200 -
+[ui] 127.0.0.1 "GET / HTTP/1.1" 200 -
+[ui] 127.0.0.1 code 501, message Unsupported method ('HEAD')
+[ui] 127.0.0.1 "HEAD / HTTP/1.1" 501 -

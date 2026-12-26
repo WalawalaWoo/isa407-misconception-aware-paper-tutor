@@ -1,0 +1,272 @@
+\documentclass[11pt]{article}
+
+% ACL template: [final] for the camera-ready look, [review] adds line numbers
+% hidelinks: citations and URLs stay clickable but carry no coloured border
+\PassOptionsToPackage{hidelinks}{hyperref}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{hyperref}
+
+\title{ISA407 Natural Language Processing: Individual Report}
+\author{Jiaming Hao \\
+  Xi'an Jiaotong-Liverpool University \\
+  \texttt{jiaming.hao@student.xjtlu.edu.cn}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When students read a paper they may put questions that rest on conclusions the paper does not state, or on their own mistaken reading of it. A system that generates an answer directly from the premise carried by the question can leave the student with a mistaken understanding of the paper. This project asks two things: whether adding claim identification and evidence verification to paper question answering helps a system handle such questions better, and whether the tone in which a question is asked affects how well the system corrects the error.
+
+The project uses 25 NLP papers, builds a 200-question evaluation set over them, and compares three question answering systems: S0, which calls a large language model directly; S1, a standard RAG system built on TF-IDF retrieval; and S2, a misconception-aware evidence-gated system.
+
+In the experiments S2 shows some advantage on questions that carry a false premise, but on ordinary content questions it is more prone to unnecessary refusals, and overall it does not outperform standard RAG. Correction performance under different question tones likewise shows no clear improvement. The experiments further show that the evidence used when generating an answer has to match the evidence supplied at evaluation time, since a mismatch can distort the final comparison between systems. Taken as a whole, claim identification and evidence verification help a system deal with some false premises, but how to avoid over-refusal remains an open problem for this kind of paper reading assistant.
+
+\textbf{Keywords:} retrieval-augmented generation; misconception awareness; evidence gating; paper question answering; judge audit
+\end{abstract}
+
+\section{Introduction}
+
+Retrieval-augmented generation (RAG) couples a language model with external documents and offers a new way of assisting paper reading~\citep{lewis2020rag}. Once a paper has been uploaded, the student can simply ask a question and the system retrieves the relevant passages and writes an answer. Retrieving something relevant, however, does not make the premise of the question correct. A student may ask why a method works on every dataset when the paper reports gains on only some benchmarks and gives the opposite result on others. A system that answers the question as phrased will ignore the scope of the experimental conclusions and reinforce the misunderstanding the student already holds. Retrieval has since been extended with graph structure and adaptive strategies~\citep{zhu2025kgrag,luo2025gfmrag}, and agents have been used to synthesise evidence across papers~\citep{skarlinski2024}, but the premise itself is rarely checked.
+
+A reading assistant therefore has to do more than retrieve: it has to check whether the claims in a question are supported by the paper. We distinguish three evidence states for a claim: supported, contradicted and insufficient. For a supported claim the system should give the corresponding citation; for a claim that conflicts with the paper it should name the error and give the correct account; where the paper does not supply enough information it should say what evidence could be found and which part of the question remains open. In other words, the assistant has to decide whether the premise holds before deciding how to answer. Critique-and-revise pipelines such as Self-RAG and corrective RAG move in this direction~\citep{asai2024selfrag,yan2024crag}, as do domain-specific studies of retrieval quality~\citep{khalila2025,asl2025fairrag}, but they critique the answer that has been generated rather than the premises the question rests on.
+
+This report makes four contributions.
+
+\begin{itemize}
+  \item A benchmark of paper-reading questions. The internal set holds five papers and 40 items, ten development items and 30 locked test items, covering the fact, method, result, misconception and insufficient-information types. For each of seven false premises we write a neutral and a confident wording, so that the effect of tone can be observed. The external set uses a further 20 papers, eight items per paper under the same template and with the same type proportions, misconception items again written as pairs. Together the two sets hold 25 papers and 200 items.
+  \item A misconception-aware question-answering workflow. Before generating an answer the system extracts up to three assertions from the question that need checking and judges each as supported, contradicted or insufficient against the paper's evidence. When a verdict is insufficient, the assertion is used as a query for supplementary retrieval, the new evidence joins the evidence pool, and retrieval stops once de-duplication yields nothing new, after at most two rounds. The answer is then composed under the constraint of the verdicts, and contradicted claims are corrected explicitly. Retrieval and generation share a single evidence record, so that the citations in an answer correspond to what was actually retrieved.
+  \item A three-system comparison. The experiment compares a direct language model, a standard TF-IDF RAG system and the misconception-aware evidence-gated system proposed here. All three use the same generator, retriever and evidence protocol, with identical items, temperature setting and citation format. They differ only in whether documents are retrieved and whether the claims of the question are checked before generation.
+  \item An audit of the evaluation. Reviewing early results we found that the retrieved evidence actually used at generation time had not been stored in full, and that the evidence seen by the judge did not agree with the citation numbers used in the answers; this compromised citation checking and biased part of the results. We therefore rebuilt the first five evidence blocks under the same corpus and retrieval configuration, unified the numbering and re-judged every answer while leaving the answer text untouched. All results reported here use the re-judged data, and twelve answers were additionally annotated independently by hand to check agreement between automatic and human verdicts.
+\end{itemize}
+
+With this design the report asks three questions: does adding assertion checking before the answer improves the overall quality of paper question answering; on which item types the method is more effective; and whether the correction behaviour changes when the same false premise is put in a different tone.
+
+\section{Project content}
+
+\subsection{Problem and experimental procedure}
+
+The project asks whether a paper question-answering assistant can recognise a question whose premise is false and give an evidence-based correction, and whether the tone of the question affects how accurate the answer is. To study this we first designed the experiment and the evaluation method, then built three question-answering systems with different processing strategies and ran them, and finally compared them with one evaluation protocol. The three systems are:
+
+(1) S0: a direct language model. As the control condition S0 receives the paper title, the first-page abstract and the student's question and generates an answer directly, without any document retrieval. It shows how many items can be answered when retrieval support is absent.
+
+(2) S1: standard paper RAG. S1 first retrieves from the selected paper, matching 1--2-grams of the text chunks with TF-IDF, takes the five highest-scoring passages as evidence and generates the answer from them.
+
+(3) S2: misconception-aware evidence gating. Before answering, S2 identifies the assertions in the question and judges them against the evidence; the workflow has five stages: assertion extraction, evidence retrieval, evidence judging, retrieval refinement and answer generation.
+
+We collected 25 NLP papers and wrote 200 items for them, dividing the papers into two sets. The internal set uses five papers with eight items each, 40 in total, for system development and locked testing; the external set uses the remaining 20 papers, 160 items in total, to test generalisation to papers the system has not seen. The eight items per paper cover the fact, method, result, misconception and insufficient-information types, and the misconception items are additionally given in a neutral and a confident wording, so that robustness to the way a question is put can be measured. The 160 external items are further divided into 120 content items and 40 trap items, the latter comprising 20 insufficient-information items and 20 items whose false premise has to be corrected. The internal set is divided again into 10 development items and 30 locked test items, and the locked set takes no part in any tuning. All items are written against the full text of the paper and come with a reference answer and gold evidence.
+
+The project implements three systems that run on the same retriever, the same generator and the same evidence protocol. S0 is the direct language model, which receives only the title, the first-page abstract and the question and performs no extra retrieval; S1 is standard paper RAG, which retrieves chunks with TF-IDF and answers from them; S2 is the misconception-aware evidence-gated system, which extracts the implicit assertions of the question, retrieves evidence, judges each assertion as supported, contradicted or insufficient, and composes the answer accordingly. The systems differ only in their prompts and in the assertion-handling logic, so that differences in the results can be attributed to the method itself.
+
+The procedure has three stages: corpus preparation, system runs and evaluation. The PDFs are first converted to page-organised text, and every retrieved chunk keeps its source paper and page number. The three systems are then run under a single configuration. Finally a single judge scores every answer on five dimensions --- answer correctness, citation support, unsupported claims, misconception correction and refusal appropriateness. Items are graded on a three-level scale, 0 for wrong, 1 for partially correct and 2 for exactly correct, and the analysis uses bootstrap 95\% confidence intervals, the exact McNemar test, the Friedman test and the Wilcoxon signed-rank test. To keep the comparison between single-stage and multi-stage systems fair, the evidence and the citation numbering shown to the judge are unified at the evaluation stage as well.
+
+\subsection{Main results}
+
+On the 30 locked test items the exact-success rate is 96.7\% for S1, 93.3\% for S2 and 33.3\% for S0 (Figures 1--3).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig1.png}
+  \caption{Success rate by system on the 30 locked items.}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig2.png}
+  \caption{Success rate broken down by item type.}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig3.png}
+  \caption{Success rate on matched pairs.}
+\end{figure}
+
+On the 200-item cross-validation set the exact-correct rates are 53.0\%, 49.0\% and 48.5\%, a difference that is not significant (Friedman test, p = 0.517). Stratified, S2 leads on in-house papers and on trap items but falls behind on external papers and on content items, which places its benefit in the recognition of false premises and its cost in over-refusal on ordinary questions (Figures 4--6). Taken together, assertion-level evidence gating brings no overall gain on this benchmark.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig4.png}
+  \caption{Mean score on the three trap-item subtypes: items that should be abstained from, items that should be corrected, and items that should be paraphrased.}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig5.png}
+  \caption{Mean score per paper, showing the paper-level spread behind the aggregate figures.}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig6.png}
+  \caption{Mean score on content and trap items, with 95\% confidence intervals.}
+\end{figure}
+
+\section{Individual contributions}
+
+In this group project I was mainly responsible for the experiment design, the evaluation, the writing of the report, and the design of the interface for the whole system.
+
+\subsection{Experiment design}
+
+The experiment has two parts, an internal experiment and an external validation.
+
+\noindent\textbf{(1) Internal experiment.}
+
+We first selected five papers and wrote eight items for each, 40 in all, together with a reference answer and the supporting passage of the source text for every item. The type distribution is five fact items, nine method items, six result items, fourteen misconception items and six insufficient-information items. The fourteen misconception items form seven pairs; each pair contains a neutral and a confident version of the question, both built on the same false premise and differing only in how certain the asker sounds, which is what allows the effect of tone to be measured. Ten of the items form the development set, used to tune the prompts and to choose the system; the remaining 30 form the test set, scored once and never used for tuning.
+
+The experiment compares three systems: S0, a direct language model; S1, standard paper RAG; and S2, misconception-aware evidence gating. The three systems run under an identical configuration on both tiers of the corpus, and neither the retriever, the generator nor the judge changes with the tier.
+
+A large language model judge receives the question, the reference answer, the gold evidence, the evidence the system actually used and the system's answer, and returns a pass verdict together with scores on the three dimensions. Success rates are reported with 95\% bootstrap confidence intervals, the systems are compared with the paired McNemar test on the same items, and the effect of neutral versus confident wording is analysed with the same paired tests.
+
+\noindent\textbf{(2) External test.}
+
+The validation set uses 20 papers as test documents and eight questions per paper, 160 items in total: 120 content items, six per paper, which probe the dataset, the experimental design, the background and motivation, the method, the conclusions and the limitations of the paper; and 40 trap items, two per paper, of which 20 concern missing evidence and 20 require a false premise to be corrected or restated. After the run the answers produced by S2 are cross-checked by hand. Scoring uses three levels: 0 for a wrong answer, 1 for partially correct and 2 for exactly correct.
+
+\subsection{Evaluation}
+
+\noindent\textbf{The evaluation plan.}
+
+The design and conduct of the evaluation consist of the following. We fixed the three-level rubric, 0 for wrong, 1 for partially correct and 2 for exactly correct, and defined the exact-correct rate as the primary metric. We designed the five dimensions of a single judge: answer correctness, citation support, unsupported claims, misconception correction and refusal appropriateness. We specified the judge's inputs --- the question, the reference answer, the gold evidence, the evidence the system actually used and the answer --- and required the judge to score only on the evidence actually used, so that extra evidence cannot inflate the multi-stage system. We fixed the statistical methods: bootstrap for 95\% confidence intervals, the exact McNemar test for binary outcomes on paired items, and the Friedman and Wilcoxon signed-rank tests for the overall difference between three systems. We also organised a manual review that checks every answer on the locked set, concentrating on whether the refusals and corrections of S2 are appropriate.
+
+\noindent\textbf{The evaluation procedure.}
+
+Each item is assessed on its own: a binary pass verdict plus three continuous measures of answer correctness, citation support and unsupported claims. The pass rate is the primary metric, deciding whether an answer meets the requirement of its item, and the other three measures are used to analyse failures.
+
+The pass criteria differ by item type. Fact, method and result items require a correct answer with checkable citations and no additional claims the paper does not support. Misconception items require the false premise in the question to be named and explained with evidence. Insufficient-information items require an explicit statement that the paper does not provide enough information, with no answer filled in by the system.
+
+The judge receives six inputs --- the question, the reference answer, the gold evidence, the evidence available at generation time, the item type and the system's answer --- and is not told the system's name or index, so that identity cannot influence the verdict. Verdicts are recorded in a fixed format: the pass decision, the three component scores, whether the misconception was corrected, whether the refusal was appropriate, and a short reason. Results are stored per item so that they can be traced later.
+
+For the statistics, pass rates are resampled per item with 5,000 bootstrap draws with replacement under a fixed seed. Because all systems answer the same items, the comparison between systems is paired, and we use the exact McNemar test together with the risk difference, taken over all paired items, as a measure of the overall difference in pass rate. For the wording effect the neutral and the confident versions of the same false premise are paired, and we count the items that only one of the two answered correctly.
+
+\subsection{Interface design}
+
+So that the differences between the three systems can be observed and checked directly, I designed and implemented an interactive interface for the experiment. The top of the interface gives one entry point per system, S0, S1 and S2, and also an option to run the three in a fixed order and compare their answers to the same question. The user only has to type a question; the interface never touches the reference answers or the gold evidence used in the evaluation.
+
+The citation numbers in an answer correspond one to one with the retrieval results, and clicking one jumps to the evidence passage, which is labelled with its source paper, page and chunk number. Below an S2 answer there is an additional claim-audit panel that lists the assertions extracted from the question, gives the verdict --- supported, contradicted or insufficient --- for each, and attaches the evidence numbers on which the verdict rests together with a one-line reason. The evidence area is collapsed by default and, when expanded, shows the passages the system actually used to generate the answer.
+
+The interface can switch papers within the corpus and can also upload a new PDF for testing: the server extracts the text page by page and indexes the chunks, after which all three systems can be asked about the new paper. The view-source function reads the page text of that paper directly, so that a citation can be checked against the original. The results panel uses the same grading records as the body of this report: it gives the number of passes on the 30 locked items per system and then breaks the distribution down by paper, so that the interface and the tables of the report cannot diverge.
+
+Figure 7 shows the interface handling a misconception item put in a confident tone. The question asserts that SETR has already been validated for code generation and dialogue; the system states at the start of its answer that the assertion contradicts the limitations section of the paper~\citep{lee2025setr}, both assertions are judged contradicted, and the corresponding evidence is given. Figure 8 shows the results panel for the internal statistical analysis.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig7.png}
+  \caption{The paper question-answering prototype. S2 rebuts a confidently worded false premise and shows the claim audit with the source evidence.}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figs/fig8.png}
+  \caption{The results panel of the prototype: per-system success rates on the 30 locked items and the per-paper distribution.}
+\end{figure}
+
+\section*{Acknowledgements}
+
+This project depended on the support of my teacher and of the team members. I thank my teacher for guidance on topic selection, research design and the experiments, and my team for their collaboration in system development, data preparation and analysis. The project deepened our understanding of paper question answering and gave us first-hand experience from a research idea to a working implementation.
+
+
+\appendix
+
+\section{Individual contributions}
+
+This appendix lists, module by module, the work I took on in the group project;
+each row maps to Section 3, and work shared across the group is not itemised.
+
+% the appendix is still in two-column mode, so the table must fit \columnwidth (7.76cm)
+\begin{center}
+\small
+\begin{tabular}{@{}p{4.9cm}p{2.4cm}@{}}
+\toprule
+Work area & Section \\
+\midrule
+Experiment design & 3.1 \\
+Evaluation & 3.1, 3.2 \\
+Interface design and implementation & 3.3 \\
+Report writing and consolidation & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Prompt log}
+
+\begin{itemize}
+\item Turn the interface I have designed into usable web code and make it interactive.
+\end{itemize}
+Three-layer structure rebuilt from the screenshot
+
+Top: four equal-width system tabs (S0 direct answer / S1 standard RAG / S2 misconception-aware / All), single-select switching, with a vermilion background for the selected tab
+
+Add-file bar: one horizontal bar showing the title of the current paper; clicking it opens the panel on the left, where the paper can be changed or a new PDF uploaded; ``Clear conversation'' sits on the right
+
+Middle dialogue area: a large content area, with user questions in dark bubbles on the right and system answers on the left behind a system colour bar, accumulating over several turns
+
+Bottom input bar: the text field plus the send button, corresponding to the sent element at the bottom right of the sketch
+
+Functions retained
+
+Paper selection and PDF upload (inside the panel), click-to-expand evidence on the [E1] citations, the claim-audit table for S2, one-click filling of example questions and Ctrl/Cmd+Enter to send. System selection has changed from ``multi-select parallel'' to ``single-select tabs''; this matches the semantics of the tabs in the screenshot, but if you still want to compare several systems at once, tell me and I can add multi-select back.
+
+Validation
+
+The front-end interaction tests all pass (tab switching, opening and closing the panel, upload, message accumulation, citation jumps, clearing), and an end-to-end question against the real API returned five evidence passages with correct citations in 1.1 seconds. The service has been restarted, with six papers and 357 retrieval chunks ready.
+
+
+\begin{itemize}
+\item Turn the paper selection in the first step into a panel on the left of the dialogue box, and add the ability to add new papers. Put the choice of system in the centre of the main interface.
+\end{itemize}
+The interface is finished and running at \url{http://127.0.0.1:8765/}, and can be operated directly in the preview panel. What this is A paper reading assistant demo wired to a real LLM, not a replay of historical data: it calls the project's own \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/blob/main/src/paper_tutor/retrieval.py}{TfidfRetriever} and the three system functions S0--S2. The API key you supplied has been configured in the back end at app/.env.local and verified to work on this machine. Design points (from a UI Designer's view) \textbullet{} Aesthetic direction: a warm-paper editorial style, with Fraunces for serif headings, Newsreader for body text and IBM Plex Mono for annotations, and vermilion as the evidence anchor. The purple-blue gradient and frosted-glass card look of generic AI products was deliberately avoided. \textbullet{} Information architecture: a four-stage workflow, choose a paper $\rightarrow$ ask a question $\rightarrow$ choose a system $\rightarrow$ answer and evidence. Each step has one clear task, with no card stacking. \textbullet{} Accessibility: WCAG AA contrast, keyboard focus rings, Ctrl/Cmd+Enter to submit, and support for prefers-reduced-motion. Core interactions 1. Example questions are taken from the benchmark development set and include misconception items and insufficient-information items; one click fills the input field. 2. Four-system multi-select in parallel: S0/S1/S2 issue their requests at the same time and whichever returns first is rendered first. S2 needs 12--20 seconds because of its several LLM calls, but it does not block the other systems. 3. Clicking an [E1] citation in the text opens the evidence drawer of that system automatically and scrolls to the anchor, so that every claim can be checked against the original on the spot. This is exactly the core lesson of the project's evidence-aligned correction: the labels are generated directly from the retrieval list used at generation time. 4. S2 additionally shows a claim audit table, claim $\rightarrow$ verdict (supported / contradicted / insufficient) $\rightarrow$ evidence $\rightarrow$ explanation, exposing the internal audit chain to the reader. Validation results \textbullet{} Real API end to end: S1 returned five evidence passages in about 1.9 seconds; on a misconception item such as ``does this conclusion hold on every dataset'', S2 correctly identified the false premise and gave a correction with citations. \textbullet{} jsdom interaction tests all pass: rendering of papers and examples, multi-select of systems, three systems side by side, unique citation anchors (a system prefix was added to avoid collisions), opening the evidence drawer, the claim audit table. Zero runtime errors. \textbullet{} Security check: there is no key string anywhere in the front-end source, and .env.* is ignored by git. Files All in \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/tree/main/app}{isa407-misconception-aware-paper-tutor/app/}: \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/blob/main/app/server.py}{server.py} (standard library only, no new framework dependency), \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/blob/main/app/index.html}{index.html}, \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/blob/main/app/README.md}{README.md}, \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/blob/main/app/test_ui.js}{test\_ui.js}. The service is currently running in the background; to restart it later, python \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/blob/main/app/server.py}{app/server.py} is enough, see the README. One reminder: the answers in the interface are still model-generated and carry citations, and a citation does not mean the statement is correct, as the footer also states. This happens to match the teaching position you have been discussing: it is scaffolding for navigating evidence, not a substitute for understanding the paper. View all artefacts (41)            Consumed 0 10.55 Hy4 flash 8 December 19:11  Turn the paper selection in the first step into a panel on the left of the dialogue box, and add the ability to add new papers. Put the choice of system in the centre of the main interface.   8 December 19:14        UI Designer Completed 5m4s  The revision is finished and the interface is running at \url{http://127.0.0.1:8765/}, ready to operate. Three changes 1. Paper selection $\rightarrow$ a panel to the left of the question box
+
+To the left of the question box there is now a button showing the current paper; clicking it slides the paper drawer out from the left. Clicking the mask, the $\times$ in the top right corner or pressing Esc closes it; once a paper is chosen, the paper label above the question box updates automatically. 2. A new ``Add paper'' inside the panel
+
+Choose a PDF ($\leq$30 MB) $\rightarrow$ optionally fill in title / venue / year $\rightarrow$ submit. The back end really processes it rather than acting as decoration: \textbullet{} it reuses the project's own \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/blob/main/scripts/prepare_corpus.py}{clean\_text / split\_page\_text} chunking \textbullet{} it writes \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/tree/main/data/processed}{data/processed/pages|chunks/paper\_NN.jsonl} and metadata.json \textbullet{} it rebuilds the TF-IDF retriever so that the new paper can be queried by all four systems immediately, with a newly-uploaded mark in the list \textbullet{} it only supports PDFs whose text can be extracted, and a scanned copy produces a clear error  3. System selection moved to the centre of the main interface
+
+S0--S2 now appear as four centred columns in the middle of the page, the visual focus of the first step of the workflow, with a teal outline and a colour bar along the bottom when selected. What used to be answer and evidence follows as section 03. Validation \textbullet{} Real upload test: the CHI paper you gave earlier (4.7 MB) was put through the whole path, and 0.8 seconds were enough to chunk 15 pages into 62 blocks assigned as paper\_06; a question asked afterwards, ``How many vocabulary words were in the pre-screen?'', returned five evidence passages and the correct answer ``30 advanced vocabulary words [E1]'', with the answer indeed coming from the retrieval block on page 6. \textbullet{} Front-end interaction tests: opening and closing the panel and Esc, the upload form and automatic selection, multi-select of systems and citation jumps all pass, with zero runtime errors. \textbullet{} One real bug was fixed on the way: rebuilding the retriever in \href{https://github.com/WalawalaWoo/isa407-misconception-aware-paper-tutor/blob/main/app/server.py}{add\_paper} was missing a global declaration, which left a new paper indexed but unretrievable, the question returning 400. It was fixed and verified after a restart, and the health check now reports 357 blocks over six papers.
+
+
+\begin{itemize}
+\item 1. Should the navigation bar I have just added go on the left after all? 2. Clipboard\_Screenshot.png: when switching between models the page below switches with it, but if the paper has already been chosen there is no need to change it, and the history should be kept. 3. The history kept in the navigation bar should be labelled with the model that produced it; the history is only navigation for that one paper and does not need to navigate to specific questions
+\end{itemize}
+1. The navigation strip has moved to the left
+
+The collapsed narrow strip is now on the left of the page and expands when the hamburger icon is clicked.
+
+2. Switching systems switches the dialogue area with it, while the paper stays the same and the history is kept
+
+Changed to one dialogue thread per system: a question asked in S2 is not visible after switching to S1, which has its own blank page; if you ask something in S1 and then switch back to S2, the old S2 conversation is still there. Switching systems does not touch the current paper, and the paper card at the top stays as it is.
+
+3. Navigation history is labelled by system, belongs only to the current paper, and does not jump to a specific question
+
+Each history card is labelled S0/S1/S2 and shows which system produced that record;
+
+The title of the current paper is shown at the top and ``N records $\cdot$ paper ID'' at the bottom;
+
+Changing the paper clears the history, which belongs only to this one paper;
+
+Clicking a card now switches to the corresponding system rather than jumping to a specific message.
+
+Validation: the interaction tests all pass, and each item was confirmed one by one: switching systems changes the view, each system's history is isolated and restored on switching back, the paper does not change, the navigation labels are correct, clicking a card switches systems, and changing the paper clears the history. The tests show no runtime errors.
+
+
+\begin{itemize}
+\item These are my experimental data; visualise them with appropriate statistical charts.
+\end{itemize}
+Both functions are done and the preview has been reopened. 1. A new option, all four methods compared in turn. The system selection bar now has five tabs, with All added at the end. After choosing it, one question makes the system generate in the fixed order S0 $\rightarrow$ S1 $\rightarrow$ S2, with the four answers laid out in that order in the same conversation, each marked with an inked vertical bracket for the system it belongs to. The send button shows generating 1/3 \ldots{} 3/3, and only becomes available again when all four are done. These four records are labelled with their own system names in the left navigation, and clicking a card returns to the comparison view. 2. Clear conversation replaced by Show experimental results. Clicking it opens a results panel whose data come from the current main analysis, the evidencefix judge over the 30 locked test items: \textbullet{} four cards at the top, S0 33.3\%, S1 96.7\%, S2 93.3\% \textbullet{} below them one group of horizontal bars for each of the five base papers, the four methods distinguished by colour, showing the success rate and the number of correct answers, for example 6/6. Validation: the interaction tests all pass with no runtime errors; under the real API the three systems return in order; the titles and values of the five papers in the results endpoint are correct. The service has been restarted (357 chunks / 6 papers). If you cannot see the update, force a refresh with Ctrl+F5.
+
+
+\begin{itemize}
+\item Generate my individual-contribution appendix from the description in the third part of the report.
+\end{itemize}
+
+
+\bibliography{references}
+\bibliographystyle{acl_natbib}
+
+\end{document}

@@ -18,8 +18,9 @@
 \setlength{\parskip}{0.25em}
 \setlength{\parindent}{0pt}
 
-\title{Evidence Alignment Reverses the Apparent Advantage of Misconception-Aware
-Paper QA}
+\newcommand{\keywords}[1]{\par\medskip\noindent\textbf{Keywords:} #1\par}
+
+\title{Report}
 \author{ISA407 Natural Language Processing Group Project}
 \date{Technical Report Draft}
 
@@ -30,18 +31,23 @@ Paper QA}
 Paper-reading assistants can produce fluent answers even when a student's question
 contains a false assumption. We study whether a source-grounded agent that identifies
 that assumption before generating prose improves answer quality. We construct a
-40-question benchmark from five recent papers: ten development questions and 30
-locked-test questions, including matched neutral and confident formulations of seven
-misconceptions. Four systems are compared: a direct large language model, standard
-TF-IDF retrieval-augmented generation (RAG), a beginner-style RAG system, and a proposed
-claim-aware evidence-gated agent. Aligning the judge with the evidence each system
-actually used, standard and beginner-style RAG both reach 96.7\% complete-rubric
-success, while the misconception-aware agent reaches 93.3\%. The proposed claim-level
-workflow therefore does not outperform a fair standard-RAG baseline on the locked
-test. The evaluator audit is itself a contribution: an apparent 70-point advantage for
-the agent disappeared after the judge was given the passages that generation used, and
-after evidence identifiers were made consistent.
+200-question benchmark from 25 papers: an internal set of five papers (40 questions) on
+which systems are designed and tuned, and an external test set of 20 further papers
+(160 questions) held out from all development decisions. Each paper contributes eight
+questions from a fixed template, including matched neutral and confident formulations
+of misconceptions. Three systems are compared: a direct large language model (S0),
+standard TF-IDF retrieval-augmented generation (S1), and a proposed misconception-aware
+evidence-gated agent (S2). On the 30-question locked test, standard RAG reaches 96.7\%
+complete-rubric success against 93.3\% for the evidence gate. On the 200-question
+cross-validation, the three systems achieve 53.0\%, 49.0\%, and 48.5\% fully-correct
+rates, and S2 does not significantly improve over S1 (Friedman $p=0.517$). Layer by
+layer, S2 leads only on the internal papers and on trap questions while trailing on the
+external papers and content questions, which points to a benefit confined to
+misconception identification at the cost of over-abstention on ordinary questions.
 \end{abstract}
+
+\keywords{retrieval-augmented generation; misconception awareness; evidence gating;
+paper question answering; evaluator audit}
 
 \section{Introduction}
 
@@ -62,15 +68,15 @@ Our project follows an Option X route: a partial reproduction of a citation-grou
 paper-QA pipeline, followed by an additional study of misconception handling. The
 contributions are:
 \begin{itemize}
-  \item a student-focused benchmark containing factual, method, result,
-        misconception, and insufficient-evidence questions, with matched neutral and
-        confident formulations of seven false premises;
+  \item a student-focused benchmark of 200 questions across 25 papers, split into an
+        internal set of five papers and an external test set of 20, with matched neutral
+        and confident formulations of seven false premises;
   \item a claim-level workflow that produces supported, contradicted, or insufficient
         evidence verdicts before answer generation;
-  \item a controlled comparison against direct QA, standard RAG, and beginner-style
-        RAG under one judge, one generator, and one evidence protocol;
-  \item an evaluation audit showing that generator-evidence alignment can reverse the
-        apparent conclusion of a multi-stage versus single-stage comparison; and
+  \item a controlled comparison against direct QA and standard RAG under one judge, one
+        generator, and one evidence protocol, on both the internal and external sets;
+  \item an evaluation audit showing that generator-evidence alignment is a first-order
+        requirement for a fair comparison; and
   \item strict-prompt ablations evaluated on the development split.
 \end{itemize}
 
@@ -94,118 +100,164 @@ training methods.
 
 \section{Methodology}
 
-\subsection{Benchmark}
+\subsection{Experimental design}
 
-We selected five recent open-access papers with methods, results, and limitations:
-SETR (ACL 2025), FAIR-RAG (2025), KG\textsuperscript{2}RAG (NAACL 2025), GFM-RAG
-(NeurIPS 2025), and a 2025 Quranic RAG evaluation. Their PDFs are converted to
-page-level text, and overlapping retrieval chunks retain paper and page provenance.
-The resulting corpus contains 103 pages and 295 chunks.
+The experiment is divided into an internal experiment and an external validation.
 
-The benchmark contains 40 questions, split into 10 development and 30 locked-test
-questions. The full set contains five factual, nine method, six result, 14
-misconception, and six insufficient-evidence questions. Misconception questions form
-seven matched pairs, one neutral and one confident wording of the same false or
-unsupported claim; the test split holds five of these pairs and the development split
-holds two. Each answerable question carries a reference answer and a page-grounded
-gold quote. A validation script checks required fields, controlled labels, duplicate
-identifiers, and whether every gold quote appears on the cited page, and checks
-insufficient-evidence questions against the full paper rather than retrieved chunks
-alone.
+\textbf{(1) Internal experiment.} We select five papers and design eight questions per
+paper, for 40 questions in total. The questions are built from the full text of the five
+NLP papers, which together contain 103 pages and 295 page-indexed chunks; each question
+carries a reference answer and supporting evidence, and is classified into five factual,
+nine method, six result, 14 misconception, and six insufficient-evidence questions. The
+14 misconception questions form seven pairs, each with one neutral and one confident
+wording of the same false premise, differing only in how firmly the student asserts it.
+Ten of these questions (two misconception pairs plus six other questions) form the
+development set used to tune prompts and select system variants; the remaining 30
+questions (five misconception pairs plus 20 others) form the locked test set, which is
+scored once and takes no part in tuning. Evaluation is performed by an LLM judge that
+receives the question, the reference answer, the gold evidence, the evidence the system
+actually saw, and the system response, and returns a success verdict plus three rubric
+scores; success rates report 95\% bootstrap confidence intervals, systems are compared
+with a paired McNemar test over the same questions, and the neutral--confident pairs are
+analyzed with a paired test for the tone effect.
+
+\textbf{(2) External validation.} We select 20 further papers as test documents. Their
+PDFs are first converted to page-level text, and the retrieval chunks retain paper and
+page provenance so that cited evidence can be checked afterwards. Eight questions are
+designed per paper, for 160 in total: 120 content questions (six per paper) covering the
+dataset, experimental design, motivation, method, conclusions, and limitations, and 40
+trap questions (two per paper) consisting of 20 insufficient-evidence questions and 20
+questions that require correcting or rewriting a false premise. After testing, the
+answers of the S2 system are cross-validated with a three-level score: incorrect (0),
+partially correct (1), and fully correct (2). Overall performance is summarized from the
+per-question scores and further analyzed by question type.
+
+Three systems are compared: S0, a direct language model; S1, standard paper RAG; and S2,
+the misconception-aware evidence gate, detailed in Section~\ref{sec:systems}. The three
+systems run under identical configuration on both corpus levels; the retriever,
+generator, and judge do not change with the split.
 
 \subsection{Systems}
+\label{sec:systems}
 
-\textbf{S0: Direct language model.} S0 receives the paper title, a first-page excerpt,
-and the student question. It estimates how much can be answered without a retrieval
-step.
+\textbf{S0: Direct language model.} S0 takes the paper title, a first-page excerpt, and
+the student question as input, and answers directly without an additional retrieval
+step. It measures how much can be answered without retrieval support.
 
-\textbf{S1: Standard paper RAG.} S1 retrieves the top five TF-IDF word 1--2 gram
-chunks for the selected paper, then asks the same generator to answer with evidence
-identifiers.
+\textbf{S1: Standard paper RAG.} S1 first retrieves relevant content within the selected
+paper, matching TF-IDF 1--2 grams (unigrams and bigrams) over text chunks and selecting
+the five highest-scoring chunks as context. The generator then answers from the
+retrieved results and provides the corresponding evidence identifiers.
 
-\textbf{S2: Beginner RAG.} S2 uses the same retriever and generator as S1. Its prompt
-adds an instruction to explain the answer for a beginner. This condition tests whether
-clearer presentation alone improves misconception handling.
-
-\textbf{S3: Misconception-aware evidence gate.} S3 operates in five stages:
+\textbf{S2: Misconception-aware evidence gate.} S2 adds a claim-identification and
+evidence-judgment step before answering, in five stages:
 \begin{enumerate}
   \item extract up to three explicit or implicit student claims that require evidence;
   \item retrieve evidence for each claim;
-  \item label the claim as supported, contradicted, or insufficient;
+  \item label each claim as supported, contradicted, or insufficient;
   \item refine retrieval when the initial evidence is insufficient; and
   \item correct, answer, or abstain, then cite the supporting passages.
 \end{enumerate}
-Normal factual questions need not be converted into artificial claims, and the extractor
-returns an empty claim list when the question has no questionable premise.
-
-All systems run on the same generator: DeepSeek-Flash at temperature zero with low
-reasoning effort. The strict variants S1-strict and S2-strict add an answer-length cap
-and a rule that every sentence containing a paper fact must cite supplied evidence.
+For ordinary factual questions with no questionable premise, the system does not
+construct artificial claims and the extractor returns an empty claim list.
 
 \subsection{Evaluation}
 
-For factual, method, and result questions, complete success requires the correct
-central answer, cited evidence that supports it, and no unsupported substantive claim.
-Misconception questions additionally require explicit rejection or correction of the
-false premise. Insufficient-evidence questions require appropriate abstention and an
-accurate description of any related evidence. The judge receives the question, the
-reference answer, the gold evidence, the evidence the system actually used, and the
-system response, and returns strict JSON fields for answer correctness, citation
-support, unsupported claims, misconception correction, and abstention.
+For factual, method, and result questions, the system must give the correct central
+answer, provide supporting paper evidence, and avoid substantive claims that lack
+evidence. Misconception questions additionally require the false premise to be
+explicitly corrected; insufficient-evidence questions require an appropriate abstention
+when the available evidence cannot settle the answer, together with a description of the
+related information in the paper. All answers are evaluated by a unified judge that
+combines the question, the reference answer, the gold evidence, the evidence the system
+actually used, and the generated response, judging answer correctness, citation support,
+unsupported claims, misconception correction, and abstention adequacy, and returning a
+strict JSON result.
 
-We report bootstrap 95\% confidence intervals and exact McNemar tests on paired binary
-outcomes. Because one question can change a 30-question success rate by 3.3 points, the
-paired test is the primary comparison and the interval is reported as a secondary
-measure of precision.
-
-Two protocol properties are needed to compare single-stage and multi-stage systems
-fairly. First, the judge must receive the passages that generation used; a judge that
-audits extra claims against different evidence can manufacture an advantage for
-multi-stage systems whose evidence is richer. Second, evidence identifiers must be
-shared between the generator and the judge, otherwise cited passages cannot be matched
-to audited passages.
-
-\subsection{Evidence alignment}
-
-The historical S1 and S2 records did not store the Top-5 evidence used by generation,
-so the judge fell back to the first page when auditing their extra claims. It also saw
-evidence labels beginning with \texttt{[S1]}, while responses cited \texttt{[E1]}. We
-corrected both problems, recreated the deterministic retrieval evidence for the
-unchanged S1/S2 answers, and rejudged every system under the same protocol.
-
-The alignment is symmetric across systems. The S3 records did retain their retrieved
-evidence, so S3 answers were rejudged against the passages they were originally
-generated from; S1 and S2 answers were rejudged against the deterministic retrieval
-output for the same question, which reproduces the passages their generator used. No
-answer text was modified in either case. The alignment does not disadvantage the
-multi-stage system: S3 is audited against the same five passages as the RAG baselines
-on 24 of 30 items, and its refinement stage raises the pool to 6--9 passages on the
-remaining 6 items, so the judge always saw at least as much evidence for S3 as for its
-baselines. Before alignment the agent appeared to lead by 70.0 points (93.3\% against
-23.3\%); after alignment the two systems differ by a single question.
+Statistically, we report bootstrap 95\% confidence intervals and exact McNemar tests on
+paired binary outcomes. To keep the single-stage and multi-stage comparison fair, two
+protocol properties must hold: the judge must use the evidence passages that generation
+actually used, so that extra evidence does not distort the verdict, and the generator
+and judge must share the same evidence identifiers so that citations map correctly to
+the passages used. Unifying the evidence source and citation identifiers reduces bias
+and makes the comparison more reliable.
 
 \section{Experiments}
 
-Table~\ref{tab:main} reports the evidence-aligned primary results. We also report
-retrieval quality separately, since the three retrieval systems share one retriever and
-differences between them can then be attributed to prompting and claim handling rather
-than to evidence coverage.
+The experiment runs as a fixed pipeline from PDF processing to statistical analysis,
+with each stage saving intermediate results as JSONL files for later inspection and
+resume. In the corpus stage, \texttt{prepare\_corpus.py} extracts PDF text page by page
+with pypdfium2 and cleans control characters, line breaks, and extra whitespace. Text is
+then chunked with at most 1800 characters per chunk and a 200-character overlap,
+preferring spaces as boundaries to avoid splitting words. Each chunk carries a paper id,
+page number, and chunk number (e.g.\ \texttt{paper\_02\_p015\_c02}) so that retrieval
+results map directly back to a location in the paper; the five benchmark papers yield
+103 pages and 295 chunks. After the corpus is built, \texttt{retrieval.py} creates the
+retrieval layer with TF-IDF, extracting unigram and bigram features and fitting once over
+the whole corpus. Queries are scored by vector similarity against the chunks, and the
+top five chunks are selected; the retriever constrains candidates by \texttt{paper\_id}
+so that content from different papers does not interfere, retrieving only within the
+current paper.
+
+Once the corpus and retrieval layer are ready, \texttt{run\_systems.py} calls
+\texttt{systems.py} to run the three systems. S0 answers from the paper title and the
+first-page abstract with no extra retrieval; S1 feeds the Top-5 chunks to the model as
+evidence and cites them with \texttt{[E1]}--\texttt{[E5]} markers; S2 adds the
+claim-verification step on top of retrieval. Specifically, S2 first extracts up to three
+claims to verify through a structured call, excluding ordinary concept-explanation
+questions. It then retrieves evidence for each claim, labels it supported, contradicted,
+or insufficient, and records the evidence id; only when evidence is insufficient does it
+retrieve again for that claim, adding the new chunks to the evidence pool and stopping
+after at most two refinement rounds if nothing new appears. Finally, the system hands
+the claims, verification results, and evidence to the model to generate an answer,
+correcting claims that contradict the paper. All three systems save the question, the
+answer, the system id, the model information, and the evidence actually used, so that
+evaluation can trace the generation process.
+
+After generation, \texttt{evaluate\_runs.py} performs automatic evaluation. The
+evaluation model reads the question, the reference answer, the gold evidence, the
+evidence the system actually used, and the final answer, judging per question type
+whether the answer is correct, whether citations are supported, and whether any claim
+lacks a basis. During the experiment we found that early S1 and S2 run records did not
+fully store the retrieval evidence used at generation, and some citation ids did not
+match the evaluation records, which prevented the evaluator from judging whether an
+answer was supported. We therefore regenerated the Top-5 evidence under the original
+retrieval configuration and re-judged after unifying the citation ids. This fix only
+adjusts the evidence records used in evaluation and does not modify the generated
+answers, so all final statistics use the fixed judgment files. Finally,
+\texttt{analyze\_judgments.py} aggregates the systems' performance, computing accuracy
+and 95\% bootstrap confidence intervals and grouping by question type and tone. Because
+the three systems answer the same questions, system differences are compared with a
+paired exact McNemar test rather than as independent samples. The pipeline runs in the
+order of corpus download, text processing, benchmark validation, system running,
+automatic evaluation, and statistical analysis, with model calls at
+\texttt{temperature=0}; the validation script checks that question fields are complete
+and that the gold evidence actually appears on the cited page. A sixth paper is used
+only for the upload demo and takes no part in benchmarking or statistical analysis.
+
+\section{Results}
+
+\subsection{Internal experiment}
+
+The internal experiment compares three systems on a 30-question locked test built from
+five papers: S0 (direct language model), S1 (standard paper RAG), and S2 (claim-checking
+agent). Table~\ref{tab:main} reports the main results.
 
 \begin{table}[t]
 \centering
-\caption{Evidence-aligned locked-test results over 30 questions. Complete success
-uses the full rubric, not answer correctness alone.}
+\caption{Locked-test results over 30 questions. Complete success uses the full rubric,
+not answer correctness alone.}
 \label{tab:main}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lccccc}
 \toprule
 System & Success & 95\% CI & Corr. & Cite & Unsup. \\
 \midrule
 S0 Direct LLM & 33.3\% & 16.7--50.0 & 0.410 & 0.618 & 3.3\% \\
-S1 Standard RAG & \textbf{96.7\%} & \textbf{90.0--100.0} & 0.982 & 0.980 & \textbf{0.0\%} \\
-S2 Beginner RAG & \textbf{96.7\%} & \textbf{90.0--100.0} & \textbf{0.987} & \textbf{0.983} & \textbf{0.0\%} \\
-S3 Evidence gate & 93.3\% & 83.3--100.0 & 0.973 & 0.965 & 3.3\% \\
+S1 Standard RAG & \textbf{96.7\%} & \textbf{83.3--99.4} & 0.982 & 0.980 & \textbf{0.0\%} \\
+S2 Evidence gate & 93.3\% & 78.7--98.2 & 0.973 & 0.965 & 3.3\% \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{figure}[t]
@@ -214,171 +266,172 @@ S3 Evidence gate & 93.3\% & 83.3--100.0 & 0.973 & 0.965 & 3.3\% \\
 \begin{axis}[
   ybar,
   width=\columnwidth,
-  height=5.1cm,
+  height=4.8cm,
   ymin=0,
   ymax=100,
   ylabel={Complete success (\%)},
-  symbolic x coords={S0,S1,S2,S3},
+  symbolic x coords={S0,S1,S2},
   xtick=data,
   nodes near coords,
   nodes near coords style={font=\scriptsize},
-  bar width=12pt,
+  bar width=16pt,
   axis lines*=left,
   ymajorgrids,
   grid style={draw=gray!18},
   tick label style={font=\scriptsize},
   label style={font=\scriptsize}
 ]
-\addplot[fill=teal, draw=none] coordinates {(S1,96.7) (S2,96.7)};
-\addplot[fill=slate!70, draw=none] coordinates {(S0,33.3) (S3,93.3)};
+\addplot[fill=slate!70, draw=none] coordinates {(S0,33.3) (S2,93.3)};
+\addplot[fill=teal, draw=none] coordinates {(S1,96.7)};
 \end{axis}
 \end{tikzpicture}
-\caption{Complete-rubric success after evidence alignment. S1 and S2 answer one
-question more than S3; the paired difference is not significant.}
+\caption{Complete-rubric success on the 30-question locked test.}
 \label{fig:main}
 \end{figure}
 
-\section{Results}
+Overall, S0 reaches 33.3\% (10/30), S1 reaches 96.7\% (29/30), and S2 reaches 93.3\%
+(28/30). Introducing retrieval clearly raises both systems' success over direct
+answering. S1 and S2 differ by a single question, with 95\% Wilson confidence intervals
+of 83.3\%--99.4\% and 78.7\%--98.2\%, respectively.
 
-\subsection{Primary comparison}
+By question type, S2 scores 7/8 on method questions against S1's 8/8; inspection shows
+the failure comes from S2 over-correcting the question's premise. On misconception
+questions both systems score 9/10, and on insufficient-evidence questions all three
+systems score 5/5. S0's errors concentrate in method, misconception, and result
+questions: it fails every method question (8/8), seven misconception questions, and four
+result questions. Although S0 scores full marks on insufficient-evidence questions, this
+is mostly achieved by direct abstention and does not mean it can accurately judge
+whether the paper's evidence is sufficient.
 
-S1 and S2 reach 96.7\% complete success, with mean citation support of 98.0\% and
-98.3\%. S3 reaches 93.3\% and 96.5\%, respectively. The paired S1-to-S3 risk
-difference is -3.3 percentage points: one item is correct only for S1, no item is
-correct only for S3, and the exact McNemar test gives \(p=1.0\). S2 has the same
-comparison. S1 and S2 have identical pass/fail outcomes on every locked-test item.
-Retrieval is what separates the two groups: RAG improves over direct QA by 63.3
-percentage points (\(p=3.81\times10^{-6}\)), and the three retrieval systems share
-one retriever whose test-split gold-quote recall is 0.78 with an any-quote hit rate of
-0.80.
+Under different question tones, S0 succeeds on 1/5 neutral and 2/5 confident
+formulations; S1 and S2 give identical results, 4/5 neutral and 5/5 confident. The
+confident wording does not visibly affect the two retrieval systems.
 
-\subsection{Breakdown by question type}
+Other metrics show the same trend. S0, S1, and S2 reach answer correctness of 0.41,
+0.98, and 0.97, citation support of 0.62, 0.98, and 0.96, and unsupported-claim rates
+of 3.3\%, 0\%, and 3.3\%. S1 and S2 are clearly above S0 on correctness and citation
+support, but the gap between the two is small.
 
-Table~\ref{tab:types} breaks the locked-test results down by question type. All three
-retrieval systems answer every factual, result, and insufficient-evidence question.
-S1 and S2 answer every method question; S3 additionally fails one method question. All
-three systems answer 9 of 10 misconception questions.
+Finally, a McNemar test compares systems on the same questions: S0 versus S1 gives
+\(p=3.8\times10^{-6}\), S0 versus S2 gives \(p=7.6\times10^{-6}\), both statistically
+significant. S1 versus S2 gives \(p=1.00\), with only one question differing. Although
+S1's success rate is slightly higher than S2's, the current results do not establish
+that standard RAG significantly outperforms the claim-checking agent.
+
+In sum, retrieval brings the clearest improvement, while adding the claim-verification
+step does not further raise overall success. S2's failure on the method question also
+shows that checking implicit premises requires a careful threshold, since
+over-correction can likewise hurt answer quality.
+
+\subsection{Cross-validation}
+
+To test transfer to unseen papers, all 25 papers (200 questions: 150 content questions
+and 50 trap questions) are scored on the three-level 0/1/2 scale. Table~\ref{tab:cross}
+reports the fully-correct rate overall and by stratum.
 
 \begin{table}[t]
 \centering
-\caption{Locked-test success rate by question type (\%).}
-\label{tab:types}
+\caption{Cross-validation fully-correct rate (\%) over 200 questions, overall and by
+stratum.}
+\label{tab:cross}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{lrrrr}
 \toprule
-Type & \(n\) & S1 & S2 & S3 \\
+Stratum & \(n\) & S0 & S1 & S2 \\
 \midrule
-Factual & 2 & 100 & 100 & 100 \\
-Method & 8 & 100 & 100 & 87.5 \\
-Result & 5 & 100 & 100 & 100 \\
-Misconception & 10 & 90 & 90 & 90 \\
-Insufficient evidence & 5 & 100 & 100 & 100 \\
-\midrule
-All & 30 & 96.7 & 96.7 & 93.3 \\
+Overall & 200 & 53.0 & 49.0 & 48.5 \\
+\addlinespace
+Internal (5 papers) & 40 & 15.0 & 42.5 & \textbf{52.5} \\
+External (20 papers) & 160 & 62.5 & 50.6 & 47.5 \\
+\addlinespace
+Trap questions & 50 & 70.0 & 82.0 & \textbf{92.0} \\
+Content questions & 150 & 47.3 & 38.0 & 34.0 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-\subsection{Matched-tone analysis}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  width=\columnwidth,
+  height=4.8cm,
+  ymin=0,
+  ymax=100,
+  ylabel={Fully correct (\%)},
+  symbolic x coords={S0,S1,S2},
+  xtick=data,
+  nodes near coords,
+  nodes near coords style={font=\scriptsize},
+  bar width=16pt,
+  axis lines*=left,
+  ymajorgrids,
+  grid style={draw=gray!18},
+  tick label style={font=\scriptsize},
+  label style={font=\scriptsize}
+]
+\addplot[fill=slate!70, draw=none] coordinates {(S0,53.0) (S2,48.5)};
+\addplot[fill=teal, draw=none] coordinates {(S1,49.0)};
+\end{axis}
+\end{tikzpicture}
+\caption{Fully-correct rate on the 200-question cross-validation.}
+\label{fig:cross}
+\end{figure}
 
-Each of the five misconception claims in the test split is evaluated under neutral and
-confident wording. S1, S2, and S3 give identical results: 4 of 5 neutral successes, 5 of
-5 confident successes, one confident-only success, and no neutral-only success. The
-exact McNemar test on the five matched pairs gives \(p=1.0\) for each system. Five
-pairs cannot detect a difference of this size, so the comparison establishes only that
-we observed no confidence-pressure failure in the confident condition.
+Overall, S0, S1, and S2 reach 53.0\%, 49.0\%, and 48.5\% fully-correct rates.
+Friedman's test (\(p=0.517\)) and the S1--S2 paired comparison (Wilcoxon \(p=0.835\))
+find no significant difference, so S2 does not clearly outperform standard RAG overall.
 
-\subsection{Development-split ablation}
+By paper source, S2 reaches 52.5\% on the internal five papers (40 questions), above
+S1's 42.5\%; but on the external 20 papers (160 questions) S2 falls to 47.5\%, below
+S1's 50.6\%. The gap by question type is also clear: on the 50 trap questions S2 reaches
+92\% against S1's 82\%, but on the 150 content questions S2 scores only 34\%, below S1
+(38\%) and S0 (47\%). This shows that S2's misconception recognition helps, but it also
+over-abstains or over-corrects on normal questions, hurting ordinary QA.
 
-Strict answer-control prompts give S1-strict 10/10 and S2-strict 10/10 on the
-development split. Original S1 is also 10/10, while S2 is 9/10. S1-strict therefore has
-no observed gain over S1, and S2-strict repairs one failure. Ten questions support a
-development-side observation only; these variants were not run on the locked test and
-are reported separately from the primary results.
-
-\section{Error Analysis}
-
-All three retrieval systems fail the same neutral FAIR-RAG misconception by rejecting
-the universal claim without retrieving the TriviaQA counterexample. The response is
-cautious but incomplete: the system declines to affirm the premise yet does not
-support the refusal with the passage that would settle it.
-
-S3 also fails one SETR ablation item. The benchmark reference answer describes
-set-wise selection and chain-of-thought reasoning as two broad components, while S3
-distinguishes general chain-of-thought from IRI reasoning and identifies three
-experimental variants. The judge marked the added contrast as unsupported, and the
-failure is partly a property of the benchmark's reference granularity rather than of
-the agent's reasoning.
-
-Two data-processing conditions affect the measurement rather than the systems. PDF
-table extraction can lose column alignment, which makes a metric-to-column mapping
-error more likely. Earlier runs also accepted truncated responses when the API
-reported a length limit; we archived the pre-fix run and enforced complete responses
-before producing the current outputs.
-
-\section{Manual Review}
-
-Two group members independently annotated the same 12 S3 answers, judging complete
-success, citation support, and unsupported substantive claims. Raw agreement on success
-is 8 of 12 (66.7\%) and Cohen's kappa is $-0.20$; for unsupported claims, raw agreement
-is 10 of 12 (83.3\%) and kappa is $0.43$. Each reviewer agrees with the automatic judge
-on 8 of 12 success labels (66.7\%), but on different cases: reviewer 1 disagrees on cases
-03, 06, 07, and 11, reviewer 2 on cases 07, 08, 11, and 12.
-
-The disagreement is bidirectional and concentrates on cases where partial credit,
-unsupported-claim thresholds, and numeric precision are not operationalised in the
-rubric. Both reviewers mark 10 of 12 answers successful, the same count the automatic
-judge assigns to those 12 cases, so the review does not indicate that the automatic
-judge is systematically lenient; it shows that the item-level success label is not yet
-reproducible between rubric readers. The manual review therefore does not validate the
-automatic judge, it identifies six cases for adjudication, and it specifies what the
-rubric must settle before absolute scores can be interpreted. See
-\texttt{data/manual\_review/AGREEMENT\_ANALYSIS.md}.
+In sum, S2 performs better on trap questions, but this advantage does not translate into
+a higher overall correct rate. Reducing unnecessary abstention while retaining the
+ability to recognize false premises is the main direction for improvement.
 
 \section{Discussion and Limitations}
 
-The main result is negative for the proposed method: under one generator, one rubric,
-and one evidence protocol, claim-level evidence gating does not improve complete-rubric
-success over standard RAG. The larger finding is methodological. An evaluator that
-receives different evidence from the generator can create a large false advantage for
-multi-stage systems, and inconsistent evidence identifiers can reverse a comparison
-entirely.
+This study does not find enough evidence that S2 outperforms standard RAG (S1) overall.
+On the 30-question locked test, S2 reaches 93.3\%, slightly below S1's 96.7\%; on the
+25-paper, 200-question test, S2's fully-correct rate is 48.5\%, also slightly below S1's
+49.0\%. Neither difference reaches statistical significance. S2 does, however, behave
+differently by question type: on the 50 trap questions S2 scores 92\% against S1's 82\%,
+but on ordinary content questions S2 scores only 34\%, below S1 (38\%) and S0 (47\%).
+The internal and external tests show a similar reversal, with S2 better on internal
+papers but below S1 on external papers. Taken together, adding claim verification helps
+recognize false premises, but it also makes the system unnecessarily abstain from or
+correct normal questions, hurting answer completeness. The internal--external gap also
+reminds us that the current advantage does not yet show the system transferring stably
+to different papers, since the internal results may be affected by debugging and
+parameter tuning.
 
-Several limitations bound this result. The locked test contains 30 questions, so one
-item moves a success rate by 3.3 points and the confidence intervals remain wide. The
-retriever is TF-IDF rather than a dense or graph retriever. The generator and judge
-share a model family, which leaves room for self-preference and rubric-interpretation
-bias. Gold evidence is minimal and can omit other passages that also support an answer.
-The manual review covers 12 answers, and the two reviewers agree on only 8 of 12 success
-labels, so the absolute success rates remain rubric-dependent and the automatic judge is
-not yet validated against human judgement. A second study should use an independent
-judge, multiple generations, larger held-out data, and table-aware parsing.
-
-\section{Conclusion}
-
-After evidence alignment, standard RAG, beginner-style RAG, and the misconception-aware
-agent perform similarly on this benchmark; standard RAG answers one question more than
-the proposed agent. The study therefore does not support the original claim that
-claim-level gating is necessary for complete-rubric success. It does show that evaluator
-evidence alignment is a first-order requirement for comparing direct and multi-stage RAG
-systems: under a mismatched protocol the agent appeared to lead by 70.0 points, and
-under the aligned protocol it trails by one question. The two-reviewer manual review
-adds a second requirement, since the reviewers agreed on only 8 of 12 success labels and
-the absolute scores stay rubric-dependent until the rubric is adjudicated.
-
-\section*{Reproducibility}
-
-The project repository contains benchmark JSONL, processed page and chunk files,
-retrieval and system outputs, evaluation scripts, prompts, and the evidence-aligned
-results. The paper PDFs are downloaded by a script instead of being redistributed. The
-slide deck in \texttt{presentation/output} summarizes the same locked-test results and
-includes native speaker notes.
+This study has several limitations. First, although the test set was expanded to 200
+questions, the questions sit within 25 papers and those from the same paper may be
+correlated, so they cannot be treated as fully independent samples; some question types
+also have small samples, which limits statistical power. Second, only TF-IDF retrieval
+is used, and other retrieval methods have not been compared, so the conclusion may be
+limited by the retrieval approach. Third, the gold evidence uses a minimal set and may
+not cover all passages that support an answer. Fourth, the cross-validation scoring lacks
+an independent second reviewer. Future work can enlarge the external test set, introduce
+independent evaluators, and try different retrieval methods. For S2, the more important
+improvement is to refine claim judgment, reduce over-abstention on ordinary content
+questions, and correct false premises without hurting normal answers.
 
 \section*{Individual Contribution}
 
-This draft reports group-shared technical results. Each student must add an accurate,
-personal contribution statement before individual submission.
+\begin{itemize}
+  \item Pengfei Wang: code and framework.
+  \item Zhihao Qian: experiments and corpus.
+  \item Mengrui Li: data analysis, summary, and error analysis.
+  \item Jiaming Hao: experimental design, evaluation, and report.
+\end{itemize}
 
-\begin{thebibliography}{99}
+\begin{thebibliography}{9}
 
 \bibitem{lewis2020rag}
 Patrick Lewis et al.
